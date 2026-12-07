@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>界隈診断</title>
+<meta name="claude:search" content="12問の二択に答えて、自分が「深夜通話界隈」や「休日パジャマ完走界隈」など16の界隈のどれに属するかを診断するゲーム。結果は名前入りの会員証カード画像になり、長押しで保存してSNSに投稿できる。友だちの界隈とのシンクロ率も見られる。MBTIや16タイプ性格診断に似たバズ系診断。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE playful, meme-like, a quiz people screenshot
+   IDEA a club membership card: answering admits you to your 界隈, the result is your 会員証
+   PICTURE the card itself, drawn on canvas as a 4:5 image you can long-press to save
+   COLOUR white ground, black ink; each group of 界隈 owns one loud colour on the card
+   TYPE M PLUS Rounded 1c display, Noto Sans JP text
+   LAYOUT one column up to 600px; card on top, question or result details below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--ink:light-dark(#141414,#f2f2f2);--sub:light-dark(#5e5e5e,#a9a9a9);--line:light-dark(#e4e4e4,#2c2c2c);--card:light-dark(#f5f5f3,#1c1c1c);--on:#ff6a2b;--ok:#2f6bff;--in:#ff3d7f;--ik:#0fa39c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:600px;margin:0 auto;padding:clamp(18px,4vw,40px) max(16px,env(safe-area-inset-left,0px)) 48px}
+h1,h2,.disp{font-family:"M PLUS Rounded 1c","Noto Sans JP",sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(32px,8vw,46px);margin:18px 0 10px}
+h2{font-size:22px;margin:32px 0 10px}
+p{margin:0 0 12px}
+.sub{color:var(--sub)}
+.cardimg{display:block;width:100%;max-width:440px;margin:0 auto;aspect-ratio:4/5;border-radius:18px;background:var(--card);-webkit-touch-callout:default}
+.hint{text-align:center;font-size:13px;color:var(--sub);margin:8px 0 0}
+.screen{display:none}.screen.on{display:block}
+button,.btn{font:inherit;cursor:pointer;border-radius:16px;min-height:48px;padding:12px 18px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--in);outline-offset:3px}
+.main{background:var(--ink);color:var(--bg);font-weight:700;font-size:18px;width:100%}
+.main:active{transform:translateY(2px)}
+.prog{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:4px 0 10px}
+.prog i{display:block;height:100%;background:var(--in);border-radius:5px;transition:width .3s}
+.meta{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:14px}
+.back{border:0;padding:8px 4px;min-height:44px;color:var(--sub);background:none}
+.q{font-size:clamp(23px,6vw,30px);margin:10px 0 22px}
+.opts{display:grid;gap:12px}
+.opt{width:100%;text-align:left;justify-content:flex-start;font-size:17px;padding:18px;border-color:var(--line);background:var(--card);line-height:1.5}
+.opt b{font-family:"M PLUS Rounded 1c",sans-serif;flex:none;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:15px}
+@media(hover:hover){.opt:hover{border-color:var(--ink)}}
+.rname{font-size:clamp(30px,8vw,44px);margin:20px 0 4px}
+.catch{font-size:18px;font-weight:700;margin-bottom:14px}
+.aru{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:8px}
+.aru li{background:var(--card);border-radius:14px;padding:12px 16px}
+.aru li::before{content:"あるある　";font-weight:700;color:var(--sub);font-size:13px}
+.kuchi{font-size:15px}
+.kuchi b{font-family:"M PLUS Rounded 1c",sans-serif;font-size:18px}
+.axes{display:grid;gap:12px;margin:20px 0}
+.ax .lab{display:flex;justify-content:space-between;font-size:14px;font-weight:700}
+.track{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:5px;display:flex}
+.track i{display:block;height:100%;border-radius:6px}
+.field{display:grid;gap:6px;margin:16px 0}
+.field label{font-size:14px;font-weight:700}
+input,select{font:inherit;font-size:16px;min-height:48px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.share{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:14px 0 6px}
+.x{background:var(--ink);color:var(--bg);font-weight:700}
+.toast{font-size:14px;color:var(--in);min-height:22px}
+.box{background:var(--card);border-radius:18px;padding:16px 18px;margin:12px 0}
+.sync{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;font-size:clamp(40px,12vw,64px);line-height:1;margin:10px 0 6px}
+.list{display:grid;gap:18px}
+.grp h3{font-size:15px;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.grp h3 i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chip{justify-content:flex-start;text-align:left;min-height:48px;padding:8px 14px;border-color:var(--line);font-size:14px;border-radius:12px;line-height:1.4}
+.chip.me{border-color:var(--ink);font-weight:700}
+.note{font-size:13px;color:var(--sub);margin-top:28px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="start" class="screen on">
+  <img class="cardimg" id="sample" alt="会員証カードの見本">
+  <p class="hint">見本です。結果はこのカードになります</p>
+  <h1>あなた、<br>何界隈？</h1>
+  <p>12問の二択に答えると、あなたの属する界隈がわかります。結果は名前入りの会員証になるので、保存してストーリーに載せられます。</p>
+  <button class="main" id="go">入会審査をはじめる</button>
+  <h2>16の界隈</h2>
+  <div class="list" id="listStart"></div>
+</section>
+
+<section id="quiz" class="screen">
+  <div class="meta"><button class="back" id="back">← 戻る</button><span id="qn"></span></div>
+  <div class="prog"><i id="bar"></i></div>
+  <h2 class="q disp" id="qt"></h2>
+  <div class="opts" id="opts"></div>
+</section>
+
+<section id="result" class="screen">
+  <img class="cardimg" id="card" alt="">
+  <p class="hint">画像を長押しで保存できます</p>
+  <div class="field"><label for="nm">カードに載せる名前（任意）</label><input id="nm" maxlength="12" placeholder="例：みかん" autocomplete="nickname"></div>
+  <div class="share">
+    <a class="btn x" id="xshare" href="#">Xでシェア</a>
+    <button id="copy">結果をコピー</button>
+  </div>
+  <div class="toast" id="toast" aria-live="polite"></div>
+  <h1 class="rname" id="rname"></h1>
+  <div class="catch" id="rcatch"></div>
+  <ul class="aru" id="raru"></ul>
+  <p class="kuchi">口ぐせ　<b id="rkuchi"></b></p>
+  <div class="axes" id="raxes"></div>
+  <div class="box">
+    <h2 style="margin:0 0 6px;font-size:19px">友だちとのシンクロ率</h2>
+    <div class="field" style="margin:8px 0"><label for="fr">友だちの界隈</label><select id="fr"></select></div>
+    <div class="sync" id="sync"></div>
+    <p id="synct" style="margin:0"></p>
+  </div>
+  <button class="main" id="again" style="margin-top:12px">もう一度診断する</button>
+  <h2>16の界隈</h2>
+  <div class="list" id="listRes"></div>
+  <p class="note">エンタメ目的の診断です。心理学的な検査ではありません。</p>
+</section>
+
+</div>
+<script>
+{
+const AX=[
+  {k:['O','I'],w:['外','家']},
+  {k:['N','K'],w:['ノリ','きっちり']},
+  {k:['T','S'],w:['つるむ','ソロ']},
+  {k:['Z','E'],w:['全力','省エネ']}
+];
+const Q=[
+  {a:0,t:'休みの日、スマホの歩数は？',o:['5000歩はいってる','2桁の日がある']},
+  {a:1,t:'旅行の計画は？',o:['行ってから考える','行く前にほぼ決まってる']},
+  {a:2,t:'ごはん、一人で行ける？',o:['できれば誰かと行きたい','一人のほうが気楽']},
+  {a:3,t:'好きなものの話になると？',o:['止まらない、早口になる','ほどほどに話す']},
+  {a:0,t:'「今から出てこれる？」と言われたら',o:['行く、すぐ行く','外に出るのは明日にしたい']},
+  {a:1,t:'待ち合わせの決め方は？',o:['「夕方くらい」でOK','分単位で決めたい']},
+  {a:2,t:'通知がたまっているのは？',o:['グループLINE','好きなアカウントの更新']},
+  {a:3,t:'休日の目標は？',o:['やりたいことを全部やる','体力を温存する']},
+  {a:0,t:'理想の誕生日は？',o:['外でにぎやかに','家でゆっくりケーキ']},
+  {a:1,t:'手帳や家計簿は？',o:['三日坊主か、つけたことがない','なんだかんだ続いてる']},
+  {a:2,t:'疲れた日に回復するのは？',o:['誰かとしゃべる','一人で黙る']},
+  {a:3,t:'体力ゲージの使い方は？',o:['ゼロになるまで使い切る','常に半分は残しておく']}
+];
+const T={
+  ONTZ:['とりあえず集合界隈','「暇？」の一言で人が集まる',['グループLINEの最初の発言はだいたい自分','解散したあと二次会を探してる','予定が空くと逆にそわそわする'],'とりあえず行こ'],
+  ONTE:['なんとなく集まる界隈','気づけばいつもの面子といる',['何をするか決めずに集合する','結局コンビニ前でしゃべって終わる','それが一番楽しい'],'どうする？なんでもいいよ'],
+  ONSZ:['思いつき遠征界隈','思い立ったら新幹線',['前日の夜に宿をとる','写真はあるけど計画書はない','行き先は電車の中で決める'],'今から行けるとこない？'],
+  ONSE:['目的地なし散歩界隈','行き先のない散歩がいちばん贅沢',['知らない路地に入りたくなる','歩数だけはやたら多い','気になった店に一人で入れる'],'ちょっと歩いてくる'],
+  OKTZ:['旅のしおり作る界隈','出発前にしおりが完成してる',['集合時間を逆算して共有しがち','予約はだいたい自分がとってる','予定通りに進むと気持ちいい'],'何時集合にする？'],
+  OKTE:['いつものカフェ界隈','いつもの店で、いつもの話',['店員さんに顔を覚えられてる','新しい店は誰かが開拓してから行く','会う人も曜日もだいたい決まってる'],'いつものとこでいい？'],
+  OKSZ:['推し遠征界隈','推しのためなら遠征も余裕',['交通費が生活費より多い月がある','予定表が推しの予定で埋まってる','一人参戦にためらいがない'],'その日は現場'],
+  OKSE:['早朝モーニング界隈','朝のひとり時間がいちばん好き',['休日も平日と同じ時間に起きる','行きつけのモーニングがある','昼には今日の用事が終わってる'],'朝のうちに済ませる'],
+  INTZ:['深夜通話界隈','気づけば通話が朝まで続く',['「ちょっとだけ」が4時間になる','寝落ち通話の経験がある','声だけで相手の機嫌がわかる'],'まだ起きてる？'],
+  INTE:['作業通話界隈','無言の作業通話が落ち着く',['通話中なのに誰もしゃべってない','誰かの気配があると作業が進む','会うより通話のほうが気楽'],'通話つなぐね'],
+  INSZ:['一晩で沼落ち界隈','一晩で新しい沼に落ちる',['気づいたら朝で全話見終わってる','好きになると調べ尽くす','毎月なにかしらにハマってる'],'ちょっと聞いて、今ハマってるのが'],
+  INSE:['風呂キャンセル界隈','今日はもう何もしない',['帰宅後ソファで1時間動けない','「明日の朝入る」で一日を終える','省エネだけど罪悪感はある'],'今日は無理'],
+  IKTZ:['宅飲み幹事界隈','家に人を呼ぶのが得意',['鍋パやたこパの主催はだいたい自分','買い出しリストを作るのが好き','人数分の食器がそろってる'],'うちでやる？'],
+  IKTE:['少数精鋭LINE界隈','狭く深く、同じ人とだけ',['よくLINEする相手は5人くらい','大人数の集まりは途中で帰りたくなる','少人数なら何時間でもしゃべれる'],'いつもの3人で'],
+  IKSZ:['自分磨きルーティン界隈','自分の機嫌は自分でとる',['朝のルーティンが崩れると一日ずれる','筋トレか勉強かスキンケアを続けてる','習慣をアプリで記録してる'],'今日のやること終わった'],
+  IKSE:['休日パジャマ完走界隈','休日はパジャマで完走',['一歩も外に出ずに一日が終わる','宅配の受け取りが唯一の外出','前日に「明日は何もしない」と決めてる'],'家が一番']
+};
+const GR=[['ON','外でノリ重視','--on'],['OK','外できっちり','--ok'],['IN','家でノリ重視','--in'],['IK','家できっちり','--ik']];
+const SY=['真逆の界隈。だからこそ一緒にいると発見だらけ。','遠い界隈。予定を合わせるのは大変だけど、話すと面白い。','となりの界隈。お互いの世界を広げあえる関係。','ほぼ同じ界隈。ひとつ違うのがちょうどいい刺激。','同じ界隈。説明しなくても全部わかる。'];
+const $=id=>document.getElementById(id);
+const gc=c=>getComputedStyle(document.documentElement).getPropertyValue(GR.find(g=>c.startsWith(g[0]))[2]).trim()||'#ff3d7f';
+const esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
+let ans=[],cur=null,sc=null,name='';
+try{name=localStorage.getItem('kaiwai-name')||''}catch(e){}
+
+const today=()=>{const d=new Date();return d.getFullYear()+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+String(d.getDate()).padStart(2,'0')};
+const wrapText=(x,s,maxW)=>{const out=[];let line='';for(const ch of s){if(x.measureText(line+ch).width>maxW&&line){out.push(line);line=ch}else line+=ch}if(line)out.push(line);return out};
+const FD='"M PLUS Rounded 1c","Noto Sans JP",sans-serif';
+
+const drawCard=async(code,nm,sample)=>{
+  try{await Promise.all([document.fonts.load('800 100px "M PLUS Rounded 1c"'),document.fonts.load('500 40px "M PLUS Rounded 1c"')])}catch(e){}
+  const t=T[code],W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d'),col=gc(code);
+  x.fillStyle=col;x.fillRect(0,0,W,H);
+  x.fillStyle='rgba(255,255,255,.14)';
+  for(let i=0;i<9;i++){x.beginPath();x.arc(W-60-(i%3)*0,-40+i*170,60+((i*37)%50),0,7);x.fill()}
+  x.fillStyle='#fff';x.beginPath();x.roundRect(60,120,W-120,H-180,48);x.fill();
+  x.fillStyle='#fff';x.font='800 52px '+FD;x.textBaseline='alphabetic';x.fillText('界隈 会員証',72,84);
+  x.font='500 34px '+FD;x.textAlign='right';x.fillText('MEMBER CARD',W-72,84);x.textAlign='left';
+  x.fillStyle='#141414';x.font='500 36px '+FD;
+  x.fillText(nm?nm+' さんは':'あなたは',120,230);
+  let fs=124,lines;
+  do{x.font='800 '+fs+'px '+FD;lines=wrapText(x,t[0],W-240);fs-=6}while(lines.length>2&&fs>70);
+  fs+=6;let y=230+fs+20;x.fillStyle=col;
+  for(const l of lines){x.fillText(l,120,y);y+=fs*1.08}
+  y=y-fs*1.08+64;x.fillStyle='#141414';x.font='500 36px '+FD;x.fillText('の会員です',120,y);
+  y+=90;x.font='800 46px '+FD;
+  for(const l of wrapText(x,'「'+t[1]+'」',W-240)){x.fillText(l,120,y);y+=60}
+  y+=24;x.font='500 38px '+FD;
+  for(const a of t[2]){const ls=wrapText(x,a,W-300);x.fillStyle=col;x.beginPath();x.arc(134,y-13,11,0,7);x.fill();x.fillStyle='#141414';for(const l of ls){x.fillText(l,166,y);y+=52}y+=14}
+  x.strokeStyle='#e2e2e2';x.lineWidth=3;x.setLineDash([12,12]);x.beginPath();x.moveTo(120,H-210);x.lineTo(W-120,H-210);x.stroke();x.setLineDash([]);
+  x.fillStyle='#6b6b6b';x.font='500 32px '+FD;
+  x.fillText('会員番号 '+code+'-'+String([...code].reduce((s,ch)=>s*31+ch.charCodeAt(0),7)%10000).padStart(4,'0'),120,H-150);
+  x.fillText(sample?'入会日 ----.--.--':'入会日 '+today(),120,H-104);
+  x.textAlign='right';x.fillStyle=col;x.font='800 40px '+FD;x.fillText('#界隈診断',W-120,H-104);
+  if(sample){x.save();x.translate(W-210,330);x.rotate(-.18);x.strokeStyle=col;x.lineWidth=8;x.strokeRect(-130,-56,260,96);x.fillStyle=col;x.font='800 52px '+FD;x.textAlign='center';x.fillText('見本',0,8);x.restore()}
+  return c.toDataURL('image/png');
+};
+
+const show=id=>{for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);window.scrollTo(0,0)};
+
+const ask=()=>{
+  const i=ans.length,q=Q[i];
+  $('bar').style.width=(i/Q.length*100)+'%';
+  $('qn').textContent=(i+1)+' / '+Q.length;
+  $('qt').textContent=q.t;
+  $('opts').innerHTML=q.o.map((o,j)=>'<button class="opt" data-j="'+j+'"><b>'+'AB'[j]+'</b><span>'+o+'</span></button>').join('');
+};
+
+const list=(el,me)=>{
+  el.innerHTML=GR.map(g=>'<div class="grp"><h3><i style="background:var('+g[2]+')"></i>'+g[1]+'</h3><div class="chips">'+
+  Object.keys(T).filter(k=>k.startsWith(g[0])).map(k=>'<button class="chip'+(k===me?' me':'')+'" data-c="'+k+'">'+T[k][0]+'</button>').join('')+'</div></div>').join('');
+};
+
+const syncUp=()=>{
+  const f=$('fr').value;if(!T[f]||!cur){$('sync').textContent='';$('synct').textContent='友だちに診断してもらって、界隈を選んでください。';return}
+  const s=[...cur].filter((ch,i)=>ch===f[i]).length;
+  $('sync').textContent=(s*25)+'%';$('sync').style.color=gc(cur);
+  $('synct').textContent=SY[s];
+};
+
+const shareTxt=()=>{const t=T[cur];return(name?name+'は':'私は')+'「'+t[0]+'」の会員でした。\n'+t[1]+'\n#界隈診断'};
+
+const refreshCard=async()=>{const code=cur;const url=await drawCard(code,name,false);if(code===cur){$('card').src=url;$('card').alt=T[code][0]+'の会員証'}};
+
+const result=(code,s)=>{
+  const t=T[code];cur=code;sc=s;
+  $('rname').textContent=t[0];
+  $('rcatch').textContent=t[1];
+  $('raru').innerHTML=t[2].map(a=>'<li>'+a+'</li>').join('');
+  $('rkuchi').textContent='「'+t[3]+'」';
+  const col='var('+GR.find(g=>code.startsWith(g[0]))[2]+')';
+  $('raxes').innerHTML='<h2 style="margin:0;font-size:19px">界隈成分</h2>'+AX.map((x,a)=>{
+    const v=s?s[a]:(code[a]===x.k[0]?1:0),p=Math.round(v*100);
+    return '<div class="ax"><div class="lab"><span>'+x.w[0]+' '+p+'%</span><span>'+x.w[1]+' '+(100-p)+'%</span></div>'+
+    '<div class="track" style="justify-content:'+(v>=.5?'flex-start':'flex-end')+'"><i style="width:'+Math.max(p,100-p)+'%;background:'+col+'"></i></div></div>';
+  }).join('');
+  $('xshare').href='https://x.com/intent/post?text='+encodeURIComponent(shareTxt());
+  $('toast').textContent='';
+  list($('listRes'),code);
+  syncUp();
+  refreshCard();
+  try{history.replaceState(null,'','#'+code.toLowerCase())}catch(e){}
+  show('result');
+};
+
+const finish=()=>{
+  const s=AX.map((_,a)=>{const qs=Q.map((q,i)=>[q,ans[i]]).filter(p=>p[0].a===a);return qs.filter(p=>p[1]===0).length/qs.length});
+  result(AX.map((x,a)=>s[a]>=.5?x.k[0]:x.k[1]).join(''),s);
+};
+
+const start=d=>{
+  ans=Array.isArray(d&&d.ans)?d.ans.slice(0,Q.length):[];
+  $('nm').value=name;
+  $('fr').innerHTML='<option value="">選んでください</option>'+Object.keys(T).map(k=>'<option value="'+k+'">'+T[k][0]+'</option>').join('');
+  list($('listStart'),null);
+  drawCard('INTZ','',true).then(u=>{$('sample').src=u});
+  const h=location.hash.slice(1).toUpperCase();
+  if(T[h])result(h,null);
+  else if(ans.length===Q.length)finish();
+  else if(ans.length){ask();show('quiz')}
+};
+
+$('go').onclick=()=>{ans=[];ask();show('quiz')};
+$('opts').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;ans.push(+b.dataset.j);ans.length===Q.length?finish():ask()};
+$('back').onclick=()=>{if(!ans.length){show('start');return}ans.pop();ask()};
+$('again').onclick=()=>{ans=[];try{history.replaceState(null,'','#')}catch(e){}ask();show('quiz')};
+document.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c)result(c.dataset.c,null)});
+let tm=null;
+$('nm').oninput=()=>{name=$('nm').value.trim();try{localStorage.setItem('kaiwai-name',name)}catch(e){}$('xshare').href='https://x.com/intent/post?text='+encodeURIComponent(shareTxt());clearTimeout(tm);tm=setTimeout(refreshCard,250)};
+$('fr').onchange=syncUp;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(shareTxt());$('toast').textContent='コピーしました'}catch(e){$('toast').textContent='コピーできませんでした'}};
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1).toUpperCase();if(T[h]&&h!==cur)result(h,null)});
+
+window.claude?.hot?.snapshot?.(()=>({ans}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
