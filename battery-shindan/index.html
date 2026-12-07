@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>充電タイプ診断</title>
+<meta name="claude:search" content="12問の二択に答えて、自分の「充電のしかた」を16タイプで知る性格診断。スマホの電池のイラストが回答ごとに充電され、結果では打ち上げ花火型や冬眠型などのタイプ名と充電のコツ、相性を表示する。MBTIや16タイプ性格診断に似た、SNSでシェアできる診断ゲーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, playful but tidy: a quiz people screenshot and share
+   IDEA a phone's battery indicator: answering charges it, the result is your "charging type"
+   PICTURE one big battery drawn in SVG, filling per answer, showing your type code at the end
+   COLOUR white ground, near-black ink, charge green lead; each type group gets its own fill colour
+   TYPE M PLUS Rounded 1c for display, Noto Sans JP for text
+   LAYOUT one column up to 600px; battery on top, question or result below; phone first */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121412);--ink:light-dark(#151715,#eef2ee);--sub:light-dark(#5b625b,#a7b0a7);--line:light-dark(#e3e7e3,#2a302a);--card:light-dark(#f4f7f4,#1b1f1b);--g:#24c35e;--low:#ff5a36;--pa:#ff7a2f;--ps:#ff4f86;--ma:#2f8cff;--ms:#23b35a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:600px;margin:0 auto;padding:clamp(20px,4vw,40px) max(16px,env(safe-area-inset-left,0px)) 48px}
+h1,h2,.disp{font-family:"M PLUS Rounded 1c","Noto Sans JP",sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(34px,8vw,48px);margin:8px 0 12px}
+h2{font-size:22px;margin:32px 0 10px}
+p{margin:0 0 12px}
+.sub{color:var(--sub)}
+.bat{width:100%;display:block;margin:8px 0 18px}
+.bat .shell{fill:none;stroke:var(--ink);stroke-width:8}
+.bat .cap{fill:var(--ink)}
+.bat .fill{transition:width .45s cubic-bezier(.3,1.4,.5,1)}
+.bat text{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;fill:#fff}
+.bat .pct{fill:var(--ink)}
+.screen{display:none}.screen.on{display:block}
+button,.btn{font:inherit;cursor:pointer;border-radius:16px;min-height:48px;padding:12px 18px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:focus-visible,.btn:focus-visible{outline:3px solid var(--g);outline-offset:3px}
+.main{background:var(--ink);color:var(--bg);font-weight:700;font-size:18px;width:100%}
+.main:active{transform:translateY(2px)}
+.meta{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:14px;margin-bottom:4px}
+.back{border:0;padding:8px 4px;min-height:44px;color:var(--sub);background:none}
+.q{font-size:clamp(22px,5.5vw,28px);margin:6px 0 20px}
+.opts{display:grid;gap:12px}
+.opt{width:100%;text-align:left;justify-content:flex-start;font-size:17px;padding:16px 18px;border-color:var(--line);background:var(--card);line-height:1.5}
+.opt b{font-family:"M PLUS Rounded 1c",sans-serif;flex:none;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:15px}
+@media(hover:hover){.opt:hover{border-color:var(--ink)}}
+.code{font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;color:var(--sub);font-size:15px}
+.rname{font-size:clamp(36px,9vw,54px);margin:2px 0 6px}
+.catch{font-size:19px;font-weight:700;margin-bottom:16px}
+.axes{display:grid;gap:14px;margin:20px 0}
+.ax .lab{display:flex;justify-content:space-between;font-size:14px;font-weight:700}
+.ax .lab span:last-child{text-align:right}
+.ax .t{font-size:13px;color:var(--sub);font-weight:400;display:block}
+.track{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin-top:6px;display:flex}
+.track i{display:block;height:100%;border-radius:7px}
+.box{background:var(--card);border-radius:18px;padding:16px 18px;margin:12px 0}
+.box h3{margin:0 0 4px;font-size:15px}
+.box p{margin:0}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.pair .box{margin:0}
+.pair button{all:unset;cursor:pointer;font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;font-size:19px;text-decoration:underline;text-underline-offset:4px}
+.share{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:20px 0 6px}
+.x{background:var(--ink);color:var(--bg);font-weight:700}
+.toast{font-size:14px;color:var(--g);min-height:22px}
+.list{display:grid;gap:18px}
+.grp h3{font-size:15px;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.grp h3 i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chip{justify-content:space-between;min-height:48px;padding:8px 14px;border-color:var(--line);font-size:15px;border-radius:12px}
+.chip small{color:var(--sub);font-family:"M PLUS Rounded 1c",sans-serif}
+.chip.me{border-color:var(--ink);font-weight:700}
+.note{font-size:13px;color:var(--sub);margin-top:28px}
+@keyframes charge{0%{width:var(--a)}100%{width:var(--b)}}
+.charging{animation:charge 2.4s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){.charging{animation:none}.bat .fill{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="start" class="screen on">
+  <div id="batStart"></div>
+  <h1>あなたは何で<br>充電される人？</h1>
+  <p>「どんな人か」ではなく「疲れたとき、どうやって回復するか」で分ける16タイプの診断です。二択に12問答えるだけ、所要時間は1分ほど。</p>
+  <p class="sub">結果は4つの軸の組み合わせで決まります。電源（人／ひとり）、充電方法（動く／浸る）、好きな電波（いつもの安定／新しい刺激）、充電スピード（急速／じっくり）。</p>
+  <button class="main" id="go" style="margin-top:12px">診断をはじめる</button>
+  <h2>16タイプ一覧</h2>
+  <div class="list" id="listStart"></div>
+</section>
+
+<section id="quiz" class="screen">
+  <div id="batQuiz"></div>
+  <div class="meta"><button class="back" id="back">← 戻る</button><span id="qn"></span></div>
+  <h2 class="q disp" id="qt"></h2>
+  <div class="opts" id="opts"></div>
+</section>
+
+<section id="result" class="screen">
+  <div id="batRes"></div>
+  <div class="code" id="rcode"></div>
+  <h1 class="rname" id="rname"></h1>
+  <div class="catch" id="rcatch"></div>
+  <p id="rdesc"></p>
+  <div class="axes" id="raxes"></div>
+  <div class="box"><h3>充電のコツ</h3><p id="rtip"></p></div>
+  <div class="box"><h3>残量低下のサイン</h3><p id="rsign"></p></div>
+  <div class="pair">
+    <div class="box"><h3>補い合える相手</h3><button id="rgood"></button><p class="sub" style="font-size:14px">ペースと好みは同じで電源が逆。足りない充電をお互いに補えます。</p></div>
+    <div class="box"><h3>すれ違いやすい相手</h3><button id="rbad"></button><p class="sub" style="font-size:14px">好きな電波とスピードが真逆。旅行の計画でもめがち。</p></div>
+  </div>
+  <div class="share">
+    <a class="btn x" id="xshare" href="#">Xでシェア</a>
+    <button id="copy">結果をコピー</button>
+  </div>
+  <div class="toast" id="toast" aria-live="polite"></div>
+  <button class="main" id="again">もう一度診断する</button>
+  <h2>16タイプ一覧</h2>
+  <div class="list" id="listRes"></div>
+  <p class="note">エンタメ目的の診断です。医学的・心理学的な検査ではありません。</p>
+</section>
+
+</div>
+<script>
+{
+const AX=[
+  {k:['P','M'],w:['人','ひとり'],t:'電源'},
+  {k:['A','S'],w:['動く','浸る'],t:'充電方法'},
+  {k:['R','N'],w:['いつもの安定','新しい刺激'],t:'好きな電波'},
+  {k:['Q','L'],w:['急速','じっくり'],t:'充電スピード'}
+];
+const Q=[
+  {a:0,t:'金曜の夜、もうくたくた。回復するのは？',o:['誰かとごはんか通話','誰にも会わず家で過ごす']},
+  {a:1,t:'なんだかもやもやする日は？',o:['外に出て歩く、体を動かす','布団で音楽や動画に浸る']},
+  {a:2,t:'地味にしんどいのはどっち？',o:['予定を急に変えられること','同じ毎日がずっと続くこと']},
+  {a:3,t:'疲れが抜けるまでにかかるのは？',o:['一晩寝ればだいたい戻る','数日はひきずる']},
+  {a:0,t:'うれしいことがあった。まず？',o:['すぐ誰かに話したい','しばらく自分だけで噛みしめる']},
+  {a:1,t:'理想の休日に近いのは？',o:['あちこち出かける','一か所でのんびりする']},
+  {a:2,t:'ごはんに行くなら？',o:['いつもの店が落ち着く','行ったことのない店がいい']},
+  {a:3,t:'仕事の合間に10分休めたら？',o:['それでけっこう回復する','10分じゃ何も始まらない']},
+  {a:0,t:'休日の予定がまっ白。どうする？',o:['誰かを誘ってみる','最高、そのまま過ごす']},
+  {a:1,t:'疲れているのに眠れない夜は？',o:['ストレッチや片付けをする','ラジオや動画を流しておく']},
+  {a:2,t:'長い休みの最終日、気分は？',o:['日常に戻れて少しほっとする','まだ何か足りない気がする']},
+  {a:3,t:'休むならどっちが好き？',o:['こまめに少しずつ','まとめてどーんと']}
+];
+const T={
+  PANQ:['打ち上げ花火','みんなで騒げば一瞬で満タン','新しい場所に誰かと繰り出すと、一気に充電が終わるタイプ。思い立ったら即集合、帰るころにはもう元気です。','疲れた日こそ短時間でも誰かと外へ。30分の寄り道で十分効きます。','誘いを断りはじめたら残量わずか。'],
+  PANL:['キャンプファイヤー','仲間と長い時間をかけて満タン','新しい体験を誰かと一緒に、時間をかけて味わうと回復します。日帰りより一泊、一軒より三軒。','月に一度は、丸一日を誰かとの遠出にあてる。','移動ばかりで詰め込んだ予定だと、逆に減っていく。'],
+  PARQ:['部活','いつもの仲間と動けば即回復','顔ぶれと場所が決まっているほど安心して充電できるタイプ。週一のフットサルや定例ごはんが命綱です。','「いつもの集まり」をカレンダーに固定しておく。','集まりが流れ続けると、急に元気がなくなる。'],
+  PARL:['商店街','顔なじみと歩き回ってじわじわ回復','行きつけの場所を巡り、知った顔と少しずつ話すことで満ちていきます。一度にたくさんより、毎日ちょっとずつ。','通勤の途中に「顔なじみの店」をひとつ作る。','引っ越しや異動の直後は残量が落ちやすい。'],
+  PSNQ:['深夜ファミレス','初めての人とでも話し込めば即充電','場所はどこでもいい、知らない話を聞けるだけで回復するタイプ。座って語り合うのが最高の充電器です。','気になる人をひとり、お茶に誘う。それだけで十分。','同じ話題しか出ない飲み会では逆に減る。'],
+  PSNL:['ゲストハウス','新しい人とまったり長話で回復','初対面の相手と、時間をかけてゆっくり打ち解けるのが好き。急かされない場で人と過ごすと満ちていきます。','終わりの時間を決めない集まりをつくる。','時間に追われる会話ばかりだと減っていく。'],
+  PSRQ:['こたつ','いつもの人とゴロゴロすれば即回復','気心の知れた人と同じ空間にいるだけで充電されるタイプ。何もしなくていいし、会話がなくてもいい。','家族や友達と「ただ一緒にいる」時間をつくる。','ひとりの時間が続くと、思ったより早く減る。'],
+  PSRL:['実家','気心の知れた人のそばでじっくり回復','長年の関係のなかで、時間をかけてゆっくり満ちていくタイプ。一晩では戻らないけれど、戻ると強い。','疲れたら連休ごと「安心できる場所」に預ける。','新しい人間関係が一度に増えると減る。'],
+  MANQ:['自転車','ひとりでふらっと出れば即回復','行き先を決めずに一人で出かけると、すぐに元気が戻るタイプ。知らない道に曲がるのが一番の充電です。','帰り道を一本変えるだけでも効く。','人と予定に囲まれた週は、急に残量が落ちる。'],
+  MANL:['一人旅','知らない場所でひとり、じっくり満タン','誰にも合わせず、新しい景色の中で時間をかけて回復します。週末ではなく、数日単位で充電したいタイプ。','年に一度は、一人の遠出を先に予定へ入れておく。','「どこか行きたい」が口ぐせになったら要充電。'],
+  MARQ:['ランニング','いつものコースを動けば即回復','決まった時間に決まった動きをすると、頭も体もすっと整うタイプ。ルーティンそのものが充電器です。','15分でいいので、毎日同じ運動を。','ルーティンが崩れた週は回復が追いつかない。'],
+  MARL:['散歩道','いつもの道をのんびり歩いて回復','慣れた景色の中を一人でゆっくり歩くと、少しずつ満ちていきます。急がないことが何より大切。','スマホを置いて、いつもの道を30分。','歩く時間すら取れなくなったら危険信号。'],
+  MSNQ:['映画館','新しい作品に浸れば一気に回復','一人で新しい物語や音楽に没頭すると、短時間でも満タンになるタイプ。インプットが燃料です。','気になっていた映画を一本、一人で観に行く。','同じ動画を流し見するだけの日が続くと減る。'],
+  MSNL:['図書館','新しい世界に長く没頭して回復','本や調べもの、趣味の沼に時間をかけて潜ると満ちていきます。中断されないことが何より大事。','通知を切った「没頭の半日」を確保する。','こま切れの時間しかない週は回復できない。'],
+  MSRQ:['湯船','ひとりのいつもの儀式で即回復','お風呂、コーヒー、決まった音楽。自分だけの儀式をこなせばすぐに戻るタイプです。','5分で終わる「自分の儀式」をひとつ決めておく。','儀式の時間を削りはじめたら残量わずか。'],
+  MSRL:['冬眠','ひとりでこもって、しっかり満タン','予定を入れず、慣れた部屋で長く休むほど回復するタイプ。こもる時間は怠けではなく充電です。','何もない日を、先に「予定」として確保する。','週末まで予定で埋まったら要注意。']
+};
+const GR=[['PA','人と動いて充電','--pa'],['PS','人のそばで浸って充電','--ps'],['MA','ひとりで動いて充電','--ma'],['MS','ひとりで浸って充電','--ms']];
+const col=c=>'var('+GR.find(g=>c.startsWith(g[0]))[2]+')';
+const $=id=>document.getElementById(id);
+let ans=[],last=null;
+
+const bat=(p,fill,label,anim)=>{
+  const w=Math.max(0,Math.min(1,p))*226;
+  const st=anim?' class="fill charging" style="--a:40px;--b:226px"':' class="fill"';
+  return '<svg class="bat" viewBox="0 0 300 130" role="img" aria-label="電池 '+Math.round(p*100)+'%">'+
+  '<rect class="shell" x="6" y="8" width="258" height="114" rx="24"/><rect class="cap" x="268" y="44" width="22" height="42" rx="7"/>'+
+  '<rect'+st+' x="22" y="24" height="82" rx="12" fill="'+fill+'" width="'+w+'"/>'+
+  (label?'<text x="135" y="80" text-anchor="middle" font-size="46" '+(p<.5?'class="pct"':'')+'>'+label+'</text>':'')+'</svg>';
+};
+
+const show=id=>{for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);window.scrollTo(0,0)};
+
+const ask=()=>{
+  const i=ans.length,q=Q[i];
+  $('batQuiz').innerHTML=bat(i/Q.length,i<4?'var(--low)':'var(--g)',Math.round(i/Q.length*100)+'%');
+  $('qn').textContent=(i+1)+' / '+Q.length;
+  $('qt').textContent=q.t;
+  $('opts').innerHTML=q.o.map((o,j)=>'<button class="opt" data-j="'+j+'"><b>'+'AB'[j]+'</b><span>'+o+'</span></button>').join('');
+};
+
+const score=()=>AX.map((_,a)=>{const qs=Q.map((q,i)=>[q,ans[i]]).filter(x=>x[0].a===a);const n=qs.filter(x=>x[1]===0).length;return n/qs.length});
+
+const list=(el,me)=>{
+  el.innerHTML=GR.map(g=>'<div class="grp"><h3><i style="background:var('+g[2]+')"></i>'+g[1]+'</h3><div class="chips">'+
+  Object.keys(T).filter(k=>k.startsWith(g[0])).map(k=>'<button class="chip'+(k===me?' me':'')+'" data-c="'+k+'"><span>'+T[k][0]+'</span><small>'+k+'</small></button>').join('')+'</div></div>').join('');
+};
+
+const result=(code,sc)=>{
+  const t=T[code];last=code;
+  $('batRes').innerHTML=bat(1,col(code),code);
+  $('rcode').textContent='あなたの充電タイプ　'+code;
+  $('rname').textContent=t[0]+'型';
+  $('rcatch').textContent=t[1];
+  $('rdesc').textContent=t[2];
+  $('rtip').textContent=t[3];
+  $('rsign').textContent=t[4];
+  $('raxes').innerHTML=AX.map((x,a)=>{
+    const v=sc?sc[a]:(code[a]===x.k[0]?1:0),pct=Math.round(v*100),c=col(code);
+    return '<div class="ax"><div class="lab"><span>'+x.w[0]+' '+pct+'%</span><span>'+x.w[1]+' '+(100-pct)+'%</span></div><span class="t">'+x.t+'</span>'+
+    '<div class="track" style="justify-content:'+(v>=.5?'flex-start':'flex-end')+'"><i style="width:'+Math.max(pct,100-pct)+'%;background:'+c+'"></i></div></div>';
+  }).join('');
+  const good=(code[0]==='P'?'M':'P')+code.slice(1);
+  const bad=code.slice(0,2)+(code[2]==='R'?'N':'R')+(code[3]==='Q'?'L':'Q');
+  $('rgood').textContent=T[good][0]+'型';$('rgood').dataset.c=good;
+  $('rbad').textContent=T[bad][0]+'型';$('rbad').dataset.c=bad;
+  const txt='私の充電タイプは「'+t[0]+'型」（'+code+'）でした。\n'+t[1]+'\n#充電タイプ診断';
+  $('xshare').href='https://x.com/intent/post?text='+encodeURIComponent(txt);
+  $('copy').dataset.t=txt;$('toast').textContent='';
+  list($('listRes'),code);
+  try{history.replaceState(null,'','#'+code.toLowerCase())}catch(e){}
+  show('result');
+};
+
+const finish=()=>{
+  const sc=score();
+  result(AX.map((x,a)=>sc[a]>=.5?x.k[0]:x.k[1]).join(''),sc);
+};
+
+const start=d=>{
+  ans=Array.isArray(d&&d.ans)?d.ans.slice(0,Q.length):[];
+  $('batStart').innerHTML=bat(.2,'var(--g)','',true);
+  list($('listStart'),null);
+  const h=location.hash.slice(1).toUpperCase();
+  if(T[h])result(h,null);
+  else if(ans.length===Q.length)finish();
+  else if(ans.length){ask();show('quiz')}
+};
+
+$('go').onclick=()=>{ans=[];ask();show('quiz')};
+$('opts').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;ans.push(+b.dataset.j);ans.length===Q.length?finish():ask()};
+$('back').onclick=()=>{if(!ans.length){show('start');return}ans.pop();ask()};
+$('again').onclick=()=>{ans=[];try{history.replaceState(null,'','#')}catch(e){}ask();show('quiz')};
+document.addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(c)result(c.dataset.c,null)});
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('copy').dataset.t);$('toast').textContent='コピーしました'}catch(e){$('toast').textContent='コピーできませんでした。長押しで選択してください'}};
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1).toUpperCase();if(T[h]&&h!==last)result(h,null)});
+
+window.claude?.hot?.snapshot?.(()=>({ans}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
