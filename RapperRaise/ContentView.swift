@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - メニューの項目
 
 enum MenuAction: Identifiable {
-    case city, food, workout, dance, rhythm, cypher, rhyme, closet, room, status, steps, voice, reset
+    case city, food, workout, dance, rhythm, daifugo, cypher, rhyme, closet, room, status, steps, voice, reset
     var id: Self { self }
 }
 
@@ -15,6 +15,7 @@ struct ContentView: View {
     @State private var pending: MenuAction?
     @State private var showFood = false
     @State private var showRhythm = false
+    @State private var showDaifugo = false
     @State private var showCypher = false
     @State private var showRhyme = false
     @State private var showCloset = false
@@ -107,6 +108,7 @@ struct ContentView: View {
         .sheet(isPresented: $showCloset) { ClosetView().environmentObject(game) }
         .sheet(isPresented: $showStatus) { StatusView().environmentObject(game) }
         .fullScreenCover(isPresented: $showRhythm) { RhythmGameView().environmentObject(game) }
+        .fullScreenCover(isPresented: $showDaifugo) { DaifugoView().environmentObject(game) }
         .fullScreenCover(isPresented: $showCypher) { CypherView().environmentObject(game) }
         .fullScreenCover(isPresented: $showCity) { CityView().environmentObject(game) }
         .alert("最初からやり直す？", isPresented: $confirmReset) {
@@ -190,6 +192,7 @@ struct ContentView: View {
         case .workout: game.exercise(.workout)
         case .dance: game.exercise(.dance)
         case .rhythm: showRhythm = true
+        case .daifugo: showDaifugo = true
         case .cypher: showCypher = true
         case .rhyme: showRhyme = true
         case .closet: showCloset = true
@@ -225,6 +228,8 @@ struct MenuView: View {
                     row(.cypher, "🔥", "サイファー", game.stage < .kid ? "3歳から" : "2pt")
                         .disabled(game.stage < .kid)
                     row(.rhyme, "🎤", "韻踏練習", "無料")
+                    row(.daifugo, "🃏", "大富豪", game.stage < .kid ? "3歳から" : "1pt")
+                        .disabled(game.stage < .kid)
                 }
                 Section("見た目") {
                     row(.closet, "👕", "着せ替え", nil)

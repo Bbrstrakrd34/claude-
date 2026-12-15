@@ -326,6 +326,30 @@ final class GameState: ObservableObject {
         return gain
     }
 
+    /// 大富豪の結果（rank: 1〜4位）。結果画面に出す文を返す
+    func rewardDaifugo(rank: Int) -> String {
+        let beforeAge = age, beforeStage = stage
+        var d = data
+        let text: String
+        switch rank {
+        case 1:
+            d.points += 3; d.stats.guts += 2; d.stats.fame += 2; d.stats.lyric += 1
+            text = "👑 大富豪！ +3pt・度胸+2・人気+2・リリック+1"
+        case 2:
+            d.points += 1; d.stats.guts += 1; d.stats.lyric += 1
+            text = "😎 富豪 +1pt・度胸+1・リリック+1"
+        case 3:
+            d.stats.guts += 1
+            text = "😐 貧民 度胸+1"
+        default:
+            d.stats.guts += 1
+            text = "😭 大貧民…でも度胸+1"
+        }
+        data = d
+        celebrate(beforeAge: beforeAge, beforeStage: beforeStage, otherwise: "🃏 大富豪 \(text)")
+        return text
+    }
+
     /// サイファーの結果
     // MARK: 街
 
