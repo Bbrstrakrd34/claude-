@@ -28,6 +28,8 @@
 - `Shared/WidgetSnapshot.swift` アプリとウィジェットの両方に入れるファイル（App Group で共有）
 - `Icon/` アイコン画像
 
+- `studio/` ゲームとは別の、縦型ショート動画を作る道具。`/short` で動く。使い方は `studio/README.md`、社員（エージェント）は `.claude/agents/`
+
 ## しくみ（Swift と HTML のつなぎ方）
 
 3D やアクションの画面は HTML + JavaScript を `WKWebView` で表示している。
