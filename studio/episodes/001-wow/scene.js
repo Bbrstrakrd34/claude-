@@ -1,17 +1,11 @@
-// 001 WOW!シグナル (宇宙から72秒だけ届いた電波)
-import {T,W,H,g,RED,PAPER,INK,BONE,cl,P,mix,eo,eio,h1,F,MONO,V,R,cam,shot,sky,ES,eg,ll,props,earthShot,HS,HC,hm,paperTex,txt,pen,spl,starfield,ringMark,tag,small,run} from '/engine/lib.js';
+// 001 WOW!シグナル (返事はほとんど反対側に送られた)
+import {T,W,H,g,RED,PAPER,INK,BONE,cl,P,mix,eo,eio,h1,F,MONO,V,R,cam,shot,sky,ES,ll,props,earthShot,HS,HC,hm,paperTex,txt,pen,spl,starfield,tag,small,at,DUR,run} from '/engine/lib.js';
 // 送信パルス
 const pulses=[];for(let i=0;i<9;i++){const m=new T.Mesh(new T.RingGeometry(.955,1,128),new T.MeshBasicMaterial({color:0xff4a35,transparent:true,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false}));ES.add(m);pulses.push(m)}
 // ツイート
-const bub=(()=>{const c=document.createElement('canvas');c.width=186;c.height=120;const q=c.getContext('2d');q.fillStyle='#efe6d2';q.beginPath();q.roundRect(4,4,178,88,20);q.fill();q.beginPath();q.moveTo(34,86);q.lineTo(30,116);q.lineTo(66,88);q.fill();q.fillStyle='#d8281c';q.fillRect(22,24,26,26);q.fillStyle='#5b5347';q.fillRect(60,26,104,9);q.fillRect(60,44,84,9);q.fillRect(22,64,132,9);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t})();
-const TN=1100,tw=new T.InstancedMesh(new T.PlaneGeometry(.62,.4),new T.MeshBasicMaterial({map:bub,transparent:true,alphaTest:.3,side:T.DoubleSide}),TN);tw.frustumCulled=false;ES.add(tw);
-// 視野ビーム
-const beam=new T.Mesh(new T.CylinderGeometry(1.5,.12,46,48,1,true),new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,uniforms:{k:{value:1}},
- vertexShader:'varying float y;varying vec3 n,e;void main(){y=position.y/46.+.5;vec4 m=modelViewMatrix*vec4(position,1.);e=normalize(-m.xyz);n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*m;}',
- fragmentShader:'uniform float k;varying float y;varying vec3 n,e;void main(){float f=.35+.65*pow(1.-abs(dot(n,e)),1.5);gl_FragColor=vec4(vec3(1.,.32,.2)*f*k*(1.-y*.75)*.75,1.);}'}));
-const bg=new T.Group();eg.add(bg);bg.add(beam);beam.position.y=33;
-const starS=new T.Sprite();{const c=document.createElement('canvas');c.width=c.height=128;const q=c.getContext('2d'),r=q.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'#fff');r.addColorStop(.12,'#fff');r.addColorStop(.3,'rgba(255,230,190,.35)');r.addColorStop(1,'rgba(255,220,180,0)');q.fillStyle=r;q.fillRect(0,0,128,128);starS.material=new T.SpriteMaterial({map:new T.CanvasTexture(c),blending:T.AdditiveBlending,depthWrite:false})}ES.add(starS);
-/* 望遠鏡とゴルフ場 (単位 = 約3m) */
+const bub=(()=>{const c=document.createElement('canvas');c.width=186;c.height=120;const q=c.getContext('2d');q.fillStyle='#efe6d2';q.beginPath();q.roundRect(4,4,178,88,20);q.fill();q.beginPath();q.moveTo(34,86);q.lineTo(30,116);q.lineTo(66,88);q.fill();q.fillStyle='#d8281c';q.fillRect(22,24,26,26);q.fillStyle='#5b5347';q.fillRect(60,26,104,9);q.fillRect(60,44,84,9);q.fillRect(22,64,132,9);return c})(),bubT=new T.CanvasTexture(bub);bubT.colorSpace=T.SRGBColorSpace;
+const TN=1100,tw=new T.InstancedMesh(new T.PlaneGeometry(.62,.4),new T.MeshBasicMaterial({map:bubT,transparent:true,alphaTest:.3,side:T.DoubleSide}),TN);tw.frustumCulled=false;ES.add(tw);
+/* 望遠鏡 (単位 = 約3m) */
 const NS=new T.Scene();const domeMat=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:{d:{value:0},m:{value:sky}},vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`uniform float d;uniform sampler2D m;varying vec3 p;void main(){float h=max(p.y,0.);
  float a=.95,c=cos(a),s=sin(a);vec3 q=vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z);vec2 u=vec2(atan(q.z,q.x)/6.28318+.5,asin(clamp(q.y,-1.,1.))/3.14159+.5);
@@ -56,19 +50,12 @@ const bo=new T.Object3D(),UP=V(0,1,0);const bd=bars.map(([a,b,r])=>{const d=b.cl
 function setBars(k){bd.forEach((b,i)=>{const f=cl((k*1.35-b.o)/.35);bo.position.copy(b.m);bo.position.y-=f*f*3;bo.quaternion.copy(b.q);const s=1-f;bo.scale.set(b.r*s,b.l*(1-f*.6)*(s>0?1:0),b.r*s);bo.updateMatrix();BM.setMatrixAt(i,bo.matrix)});BM.instanceMatrix.needsUpdate=true;BM.visible=k<1}
 const pad=new T.Mesh(new T.BoxGeometry(37,.12,32),new T.MeshStandardMaterial({color:0x7d8385,roughness:.35,metalness:.5}));pad.position.set(1.5,.06,0);pad.receiveShadow=true;NS.add(pad);
 const hut=new T.Group();{const a=new T.Mesh(new T.BoxGeometry(3,1.6,4),new T.MeshStandardMaterial({color:0x5b5348,roughness:.9}));a.position.y=.8;a.castShadow=true;const w=new T.Mesh(new T.PlaneGeometry(1.1,.7),new T.MeshBasicMaterial({color:0xffb45e}));w.position.set(0,.95,2.02);const l=new T.PointLight(0xffa550,38,18);l.position.set(0,1.4,4);hut.add(a,w,l);hut.position.set(-9,0,18.5)}NS.add(hut);
-const golf=new T.Group();{const p=new T.Mesh(new T.CylinderGeometry(.045,.045,4.6,8),new T.MeshStandardMaterial({color:0xf5efe0,roughness:.5}));p.position.y=2.3;p.castShadow=true;golf.add(p);
- const fl=new T.PlaneGeometry(1.7,1,16,6);fl.translate(.85,0,0);const fm=new T.Mesh(fl,new T.MeshStandardMaterial({color:0xd8281c,emissive:0x8a140c,side:T.DoubleSide,roughness:.8}));fm.position.y=4.05;fm.castShadow=true;fm.name='f';golf.add(fm);
- const h=new T.Mesh(new T.CircleGeometry(.26,24),new T.MeshBasicMaterial({color:0x050604}));h.rotation.x=-Math.PI/2;h.position.y=.02;golf.add(h);
- const b=new T.Mesh(new T.SphereGeometry(.17,20,16),new T.MeshStandardMaterial({color:0xffffff,roughness:.4}));b.position.set(1.7,.17,1.9);b.castShadow=true;golf.add(b);golf.position.set(-30.5,0,26.5)}NS.add(golf);
 const CN={n:new T.Color(0x0a0e13),d:new T.Color(0xb98a68)};
-function field(day,brk,campos,look,fov){golf.visible=day>0;pad.visible=hut.visible=day<.5&&brk<.98;pad.scale.setScalar(1);gd.value=day;domeMat.uniforms.d.value=day;NS.fog.color.copy(CN.n).lerp(CN.d,day);NS.fog.far=day?300:420;NS.fog.near=day?50:60;
+function field(day,brk,campos,look,fov){pad.visible=hut.visible=day<.5&&brk<.98;pad.scale.setScalar(1);gd.value=day;domeMat.uniforms.d.value=day;NS.fog.color.copy(CN.n).lerp(CN.d,day);NS.fog.far=day?300:420;NS.fog.near=day?50:60;
  moon.color.set(day?0xffc48a:0xa9c2e0);moon.intensity=day?3.2:2.5;moon.position.set(...(day?[46,20,-22]:[-50,60,45]));hemi.intensity=day?1.7:.7;hemi.color.set(day?0x9fb4c8:0x3a4c66);setBars(brk);
  cam.fov=fov;cam.near=.1;cam.far=4000;cam.up.set(0,1,0);cam.position.copy(campos);cam.lookAt(look);cam.updateProjectionMatrix();R.toneMappingExposure=day?1:1.65;shot(NS);R.toneMappingExposure=1}
-props.push(...pulses,tw,bg,starS);
-const VAL=[6,14,26,30,19,5],CH='6EQUJ5',LT=[24.716,25.381,25.979,26.708,27.417,28.128];
-/* 上のバー */
-function hud(t,x=250,y=262,w=580,hh=96,a=1){g.save();g.globalAlpha=a;const cw=w/6,gp=w*.017;for(let i=0;i<6;i++){const bh=hh*VAL[i]/30,X=x+i*cw+gp,k=P(t,i*12,i*12+12);g.fillStyle='rgba(243,234,214,.26)';g.fillRect(X,y-bh,cw-gp*2,bh);if(k>0){g.fillStyle=RED;g.fillRect(X,y-bh,(cw-gp*2)*k,bh)}}
- g.fillStyle='rgba(243,234,214,.6)';g.fillRect(x,y+5,w,2);const hx=x+w*t/72;g.fillStyle=BONE;g.fillRect(hx-1.5,y-hh-4,3,hh+14);g.restore()}
+props.push(...pulses,tw);
+const CH='6EQUJ5';
 /* 記録用紙 */
 const COL=26,ROW=34,PR=(r,c)=>{const v=h1(r*61.7+c*17.3);if(c==10&&r>=40&&r<46)return CH[r-40];if(r>=36&&r<50&&Math.abs(c-10)<2)return v>.8?'1':'';return v>.965?'4':v>.93?'3':v>.86?'2':v>.68?'1':''};
 const cx0=10*COL+COL/2,cy0=43*ROW;
@@ -81,70 +68,81 @@ function sheet(cx,cy,z,rot){g.save();g.drawImage(paperTex,0,0);g.translate(540,9
  g.strokeStyle='rgba(60,40,20,.35)';g.lineWidth=1;g.setLineDash([5,5]);g.beginPath();g.moveTo(-60,-900);g.lineTo(-60,4000);g.stroke();g.setLineDash([]);}
 const RING=spl([[cx0+14,cy0-126],[cx0-20,cy0-118],[cx0-31,cy0-30],[cx0-29,cy0+70],[cx0-6,cy0+124],[cx0+24,cy0+104],[cx0+32,cy0],[cx0+26,cy0-96],[cx0-8,cy0-134]]);
 const wx=cx0-238,wy=cy0-44,WOW=[spl([[0,0],[14,42],[27,84],[42,44],[54,14],[64,48],[77,86],[92,40],[108,-8]]),spl([[136,36],[116,46],[114,72],[130,84],[148,70],[148,46],[132,36]]),spl([[160,38],[166,62],[174,84],[184,60],[190,46],[196,64],[205,84],[214,58],[222,34]].map(p=>[p[0]*.93+4,p[1]]))].map(s=>s.map(p=>[p[0]*.8+wx+14,p[1]*.92+wy]));
-/* ---------- シーン ---------- */
-const TX=291.3,TY=-26.95; // 電波が来た方角(赤経19h25m 赤緯-27°)
-const PRICO=[18.34,-66.75],OHIO=[40.25,-83.05];
+/* ---------- 2D 部品 ---------- */
+const YEL='#ffd23c',PI=Math.PI,back=k=>{k=cl(k);return 1+2.7*Math.pow(k-1,3)+1.7*Math.pow(k-1,2)};
+const by=(x,y,s,r,f)=>{g.save();g.translate(x,y);g.rotate(r);g.scale(s,s);f();g.restore()};
+const fill=c=>{g.fillStyle=c;g.fillRect(-40,-40,W+80,H+80)};
+const disc=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+function lab(s,x,y,f,c=BONE,o='#0a0808'){g.font=F(f);g.textAlign='center';g.textBaseline='middle';if(o){g.lineJoin='round';g.lineWidth=f*.16;g.strokeStyle=o;g.strokeText(s,x,y)}g.fillStyle=c;g.fillText(s,x,y)}
+function arrow(x0,y0,x1,y1,k,w,c){if(k<=0)return;const a=Math.atan2(y1-y0,x1-x0),l=Math.hypot(x1-x0,y1-y0)*k,h=Math.min(l,w*1.5);g.save();g.translate(x0,y0);g.rotate(a);g.beginPath();g.moveTo(0,-w/2);g.lineTo(l-h,-w/2);g.lineTo(l-h,-w*1.15);g.lineTo(l,0);g.lineTo(l-h,w*1.15);g.lineTo(l-h,w/2);g.lineTo(0,w/2);g.closePath();g.lineJoin='round';g.lineWidth=12;g.strokeStyle='#0a0808';g.stroke();g.fillStyle=c;g.fill();g.restore()}
+function glow(x,y,r,c,a=1){const G=g.createRadialGradient(x,y,0,x,y,r);G.addColorStop(0,'rgba(255,255,255,'+a+')');G.addColorStop(.12,`rgba(255,245,230,${a})`);G.addColorStop(.25,`rgba(${c},${a*.45})`);G.addColorStop(1,`rgba(${c},0)`);g.fillStyle=G;g.fillRect(x-r,y-r,2*r,2*r)}
+// 地球を画面の(x,y)に半径rで置く。正面はアメリカ
+function globe(t,x,y,r){const u=r/10,D=960/Math.tan(19*PI/180)/u,X=(540-x)/u,Y=(y-960)/u;earthShot(t,{sun:V(-.35,.45,1),p:V(X,Y,D),l:V(X,Y,0),fov:38,boost:2})}
+function balloon(x,y,w,h,s,c=BONE,tail=-1){by(x,y,s,0,()=>{g.fillStyle=c;g.beginPath();g.roundRect(-w/2,-h/2,w,h,Math.min(60,h*.35));g.fill();g.beginPath();g.moveTo(tail*w*.12,h/2-6);g.lineTo(tail*w*.3,h/2+62);g.lineTo(tail*w*.32,h/2-6);g.fill()})}
+function alien(x,y,s,r=0){by(x,y,s,r,()=>{g.fillStyle='#e0a92a';g.strokeStyle=INK;g.lineWidth=7;g.beginPath();g.moveTo(0,105);g.bezierCurveTo(-60,95,-105,10,-95,-40);g.bezierCurveTo(-85,-120,85,-120,95,-40);g.bezierCurveTo(105,10,60,95,0,105);g.fill();g.stroke();g.fillStyle=INK;for(const m of[-1,1]){g.beginPath();g.ellipse(m*42,-8,22,38,m*.5,0,7);g.fill();disc(m*36,-22,7,BONE);g.fillStyle=INK}g.fillRect(-16,64,32,7)})}
+function envelope(x,y,s,r){by(x,y,s,r,()=>{g.lineJoin='round';g.lineWidth=9;g.strokeStyle=INK;g.fillStyle=BONE;g.beginPath();g.roundRect(-330,-220,660,440,16);g.fill();g.stroke();g.fillStyle='#d9c9a2';g.beginPath();g.moveTo(-330,-214);g.lineTo(0,20);g.lineTo(330,-214);g.closePath();g.fill();g.stroke();disc(0,10,62,RED);g.strokeStyle='#8f1a12';g.lineWidth=6;g.beginPath();g.arc(0,10,46,0,7);g.stroke()})}
+function redpen(x,y){by(x,y,1,-.62,()=>{g.fillStyle='#e9cfa0';g.beginPath();g.moveTo(0,0);g.lineTo(-7,17);g.lineTo(7,17);g.fill();g.fillStyle=RED;g.beginPath();g.moveTo(0,0);g.lineTo(-3,7);g.lineTo(3,7);g.fill();g.fillRect(-7,17,14,190);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(2,17,5,190)})}
+const tip=(p,k)=>p[Math.min(p.length-1,Math.floor(k*(p.length-1)))];
+/* ---------- 時刻 ---------- */
+const a1=at('a',1),b=at('b'),b1=at('b',1),c=at('c'),d=at('d'),d1=at('d',1),d2=at('d2'),e=at('e'),e1=at('e',1),f=at('f'),f1=at('f',1),i0=at('i'),i1=at('i',1),i2=at('i',2),n=at('i2'),j=at('j'),q=at('j2'),q1=at('j2',1),G=at('g'),h=at('h'),h2=at('h',1),h3=at('h',2),k0=at('k'),m=at('m');
+const PRICO=[18.34,-66.75],SPIKE=c+.55,NG=[[250,520],[800,480],[330,930],[790,880]];
+/* ---------- 場面 ---------- */
+function dish(t,p,wide){ // 地面の穴に作られた望遠鏡の断面 (開口の中心 400,1080)
+ fill('#0c1119');for(let i=0;i<110;i++){g.globalAlpha=.35+.5*h1(i+.7);disc(h1(i)*W,h1(i+.3)*1000,1+2.4*h1(i+.6),BONE)}g.globalAlpha=1;
+ const X=400,Y=1080;if(wide){
+  const fk=eo(P(t,q1+.05,q1+.5)),L=650*fk,s=19.5*PI/180;g.fillStyle='rgba(84,190,110,.5)';g.strokeStyle='#7fe09a';g.lineWidth=6;g.beginPath();g.moveTo(X,Y+60);g.arc(X,Y+60,L,-PI/2-s,-PI/2+s);g.closePath();g.fill();g.stroke();
+  if(fk>.9){lab('向ける',X,570,96);lab('範囲',X,680,96)}}
+ g.fillStyle='#4b4032';g.beginPath();g.moveTo(-60,Y);g.lineTo(X-290,Y);g.quadraticCurveTo(X,Y+250,X+290,Y);g.lineTo(W+60,Y);g.lineTo(W+60,H+60);g.lineTo(-60,H+60);g.fill();
+ g.strokeStyle='#e9e4d8';g.lineWidth=20;g.lineCap='round';g.beginPath();g.moveTo(X-290,Y);g.quadraticCurveTo(X,Y+250,X+290,Y);g.stroke();
+ g.strokeStyle='#8c8577';g.lineWidth=15;for(const m of[-1,1]){g.beginPath();g.moveTo(X+m*340,Y);g.lineTo(X+m*340,Y-270);g.stroke()}g.lineWidth=5;g.beginPath();g.moveTo(X-340,Y-270);g.lineTo(X,Y-190);g.lineTo(X+340,Y-270);g.stroke();
+ g.fillStyle='#cfc8b8';g.fillRect(X-62,Y-205,124,24);g.beginPath();g.arc(X,Y-181,38,0,PI);g.fill()}
 const S=[
-// A 人類はもう返事を送った
-[0,4.72,t=>{const o=ll(...PRICO),n=o.clone().normalize(),side=V(0,1,0).cross(n).normalize(),k=t/4.72;
- const up=n.clone().multiplyScalar(.93).add(side.clone().multiplyScalar(.36)).normalize();
- const p=n.clone().multiplyScalar(13+k*2.4).add(side.clone().multiplyScalar(-13-k*3)).add(V(0,-6,0));
- earthShot(t,{sun:side.clone().multiplyScalar(1).add(n.clone().multiplyScalar(-.25)).add(V(0,.5,0)),p,l:n.clone().multiplyScalar(11.6+k*1.2),up,fov:50,boost:5,pre(){const dir=n;pulses.forEach((m,i)=>{const u=((t*.42+i/9+.35)%1);m.visible=true;m.position.copy(dir).multiplyScalar(10.05+u*17);m.quaternion.setFromUnitVectors(V(0,0,1),dir);m.scale.setScalar(.15+u*4.2);m.material.opacity=Math.pow(1-u,1.1)*.95})}})}],
-// B 望遠鏡
-[4.72,9.78,t=>{const k=P(t,4.72,9.78);field(0,0,V(mix(-46,-38,k),mix(4.5,3.4,k),mix(43,38,k)),V(-1,mix(12,10.5,k),0),58);tag('1977.8.15','アメリカ・オハイオ州  ※再現CG',P(t,4.9,5.3))}],
-// C 72秒
-[9.78,12.9,t=>{g.fillStyle='#0a0908';g.fillRect(0,0,W,H);const k=eo(P(t,9.78,10.3)),z=1+P(t,9.8,12.9)*.05;g.save();g.translate(540,800);g.scale(z,z);const r=72-t;txt(r.toFixed(1),0,-40,F(330,MONO,700),BONE);txt('この動画の残り時間',0,-250,F(46),'rgba(243,234,214,.75)');
- g.restore();hud(t,140,1130,800,170*k)}],
-// D1 受信
-[12.9,15.72,t=>{const k=P(t,12.9,15.72);field(0,0,V(mix(6,1,k),mix(1.6,2.1,k),mix(23,20,k)),V(FX-3,mix(8,9.5,k),-3),56);
- g.save();g.globalCompositeOperation='lighter';const cx=540-80,cy=-250;for(let i=0;i<9;i++){const u=(t*.55+i/9)%1,r=180+u*1500;g.strokeStyle=`rgba(255,80,55,${.55*Math.sin(u*Math.PI)*P(t,13.6,14.6)})`;g.lineWidth=5;g.beginPath();g.arc(cx,cy,r,.9,2.25);g.stroke()}g.restore()}],
-// D2 記録計
-[15.72,18.2,t=>{g.drawImage(paperTex,0,0);const off=(t-15.72)*170;g.save();g.strokeStyle='rgba(150,60,40,.22)';g.lineWidth=2;for(let x=-off%54;x<W;x+=54){g.beginPath();g.moveTo(x,330);g.lineTo(x,1250);g.stroke()}for(let y=330;y<=1250;y+=46){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
- const base=1130,hx=790,at=16.12;g.strokeStyle=INK;g.lineWidth=5;g.lineJoin='round';g.beginPath();let ly;for(let x=0;x<=hx;x+=3){const T0=t-(hx-x)/300,n=Math.floor(T0*90);const nz=(h1(n)-.5)*26,s=Math.exp(-Math.pow((T0-at-.55)/.24,2));ly=base-nz*.9-s*(735+h1(n+.5)*14);x?g.lineTo(x,ly):g.moveTo(x,ly)}g.stroke();
- g.fillStyle='#2b2620';g.beginPath();g.moveTo(hx,ly);g.lineTo(hx+60,ly-14);g.lineTo(W+40,ly-22);g.lineTo(W+40,ly+22);g.lineTo(hx+60,ly+14);g.fill();
- const k=eo(P(t,16.35,16.6));if(k>0){g.globalAlpha=k;g.save();g.translate(330,560);const z=mix(1.5,1,k);g.scale(z,z);g.rotate(-.05);txt('×30',0,0,F(230),RED);g.restore();txt('いつもの雑音',215,1062,F(40),INK)}g.restore()}],
-// E 記録用紙 Wow!
-[18.2,22.75,t=>{const k=eio(P(t,18.2,20.2)),k2=eio(P(t,20.2,21.1));let z=mix(1.15,2.0,k);z=mix(z,2.75,k2);z*=1+P(t,21.1,22.75)*.05;sheet(mix(mix(880,420,k),cx0-62,k2),mix(mix(500,cy0-150,k),cy0+30,k2),z,mix(-.12,-.035,k));
- pen(RING,eio(P(t,20.45,21.15)),4.2);const q=[[21.2,21.5],[21.5,21.66],[21.66,21.9]];WOW.forEach((s,i)=>{const a=P(t,...q[i]);if(a>0)pen(s,a,6.2)});const x=wx+203,y=wy;const a=P(t,21.92,22.0);if(a>0)pen([[x+6,y-16],[x-2,y+56]],a,6.6);if(t>22.03){g.fillStyle=RED;g.beginPath();g.arc(x-5,y+80,4.6,0,7);g.fill()}g.restore();small('※記録用紙の再現',1)}],
-// F 6文字
-[22.75,28.45,t=>{let z,y,x=cx0,i=-1;const k0=eio(P(t,22.75,24.4));if(t<LT[0]-.12){z=mix(2.8,4.6,k0);y=cy0+mix(30,12,k0);x=mix(cx0-62,cx0,k0)}else{for(let j=0;j<6;j++)if(t>=LT[j]-.12)i=j;const a=eo(P(t,LT[i]-.12,LT[i]+.1));y=mix(i?(40.5+i-1)*ROW:cy0,(40.5+i)*ROW,a);z=mix(i?15:4.6,15,a)*(1+(t-LT[i])*.03)}
- sheet(x,y,z,-.035);pen(RING,1,t<LT[0]?4:2);g.restore()}],
-// G 暗号？
-[28.45,33.55,t=>{const st=t>32.05;g.fillStyle='#070606';g.fillRect(0,0,W,H);const n=Math.floor(t*(st?0:11)),A='6EQUJ5宇暗号星人謎信来侵告地球返警秘';
- for(let r=0;r<17;r++)for(let c=0;c<9;c++){const v=h1(r*31+c*7+n*(h1(r+c*3)>.6?1:0)*1.3),f=.05+.22*h1(r*5+c*11+Math.floor(t*6));g.globalAlpha=f*(st?.45:1);txt(A[Math.floor(v*A.length)],60+c*120,340+r*98,F(78),h1(r*9+c)>.9?RED:BONE)}g.globalAlpha=1;
- const G=g.createRadialGradient(540,800,60,540,800,620);G.addColorStop(0,'rgba(7,6,6,.96)');G.addColorStop(.55,'rgba(7,6,6,.8)');G.addColorStop(1,'rgba(7,6,6,0)');g.fillStyle=G;g.fillRect(0,100,W,1500);
- const j=st?0:(h1(Math.floor(t*14))-.5)*7,z=1+P(t,28.45,32)*.06;g.save();g.translate(540+j,790);g.scale(z,z);txt('暗号',0,0,F(400),st?'rgba(243,234,214,.42)':BONE);if(!st)txt('？',340,-190,F(150),RED);g.restore();
- if(st){pen(spl([[120,930],[330,840],[620,760],[960,640]],20),eo(P(t,32.08,32.26)),30);pen(spl([[170,650],[400,740],[700,860],[950,960]],20),eo(P(t,32.3,32.48)),30)}}],
-// H 強さの目盛り
-[33.55,40.45,t=>{g.drawImage(paperTex,0,0);const X=215,base=1180,hp=27.5,a=eio(P(t,35.5,37.9)),b=eio(P(t,38.55,39.25));let lv=mix(1,21,a);lv=mix(lv,30,b);if(t<35.4)lv=mix(0,1,eo(P(t,33.8,34.5)))+(t>33.8&&t<35.4?Math.max(0,Math.sin((t-33.8)*9))*2.5*(1-P(t,33.8,35.4)):0);
- for(let i=1;i<=30;i++){const y=base-i*hp,s=i<10?''+i:String.fromCharCode(55+i),on=i<=lv+.01,big=Math.abs(i-lv)<.6&&t>35.3;g.fillStyle=on?RED:'rgba(27,24,19,.13)';g.fillRect(X+120,y+3,300,hp-6);txt(s,X+66,y+hp/2,F(big?54:28,MONO,700),big?RED:on?INK:'rgba(27,24,19,.42)')}
- const y=base-lv*hp+hp/2,l=Math.round(lv),s=l<10?''+Math.max(1,l):String.fromCharCode(55+l);if(t>35.2){txt(s,812,Math.max(610,y),F(b>=1?300:230,MONO,700),INK)}
- if(b>0){g.globalAlpha=b;txt('雑音の約30倍',812,800,F(46),RED);g.globalAlpha=1}g.globalAlpha=P(t,33.7,34);txt('電波の強さ',812,420,F(54),INK);g.globalAlpha=1}],
-// I 山の形
-[40.45,43.75,t=>{g.drawImage(paperTex,0,0);const x=110,w=860,cw=w/6,b=1080,hh=590;g.fillStyle=INK;g.fillRect(x-10,b,w+20,4);const pts=[];for(let i=0;i<6;i++){const k=eo(P(t,40.55+i*.3,40.9+i*.3)),bh=hh*VAL[i]/30*k;g.fillStyle=RED;g.fillRect(x+i*cw+10,b-bh,cw-20,bh);if(k>0)txt(CH[i],x+i*cw+cw/2,b-bh-62,F(100,MONO,700),INK);txt(`${i*12}〜${i*12+12}秒`,x+i*cw+cw/2,b+38,F(26),INK)}
- for(let i=0;i<=80;i++){const u=i/80*6,m=Math.exp(-Math.pow((u-3.18)/1.72,2));pts.push([x+u*cw,b-hh*m*1.01])}g.globalAlpha=.9;pen(pts,eio(P(t,42.45,43.1)),9,INK);g.globalAlpha=1;const a=P(t,42.6,42.9);if(a>0){g.globalAlpha=a;txt('↑ この動画のバーも、同じ形',540,332,F(42),INK);g.globalAlpha=1}}],
-// J 自転
-[43.75,49.15,t=>{const k=(t-46.45)/2.7,an=k*.5; // 緯度経度をカメラ正面へ
- const o=ll(...OHIO),n=o.clone().normalize();const lon0=Math.atan2(n.x,n.z);const up=V(0,1,0);
- const star=V(0,Math.sin(.25)*25,Math.cos(.25)*25).applyAxisAngle(up,1.45);const f=Math.exp(-Math.pow(an/.055,2));
- earthShot(t,{ry:0,sun:V(-.1,.6,1),p:V(6,30,58).multiplyScalar(1-P(t,43.75,49.15)*.05),l:V(12,-5,3),fov:50,pre(){const ry=1.45-lon0+an;eg.rotation.y=ry;bg.visible=true;const d=V(Math.sin(lon0)*Math.cos(.25),Math.sin(.25),Math.cos(lon0)*Math.cos(.25));bg.position.copy(n.clone().multiplyScalar(0));bg.quaternion.setFromUnitVectors(V(0,1,0),d);starS.visible=true;starS.position.copy(star);starS.scale.setScalar(3.4+f*8);starS.material.color.setRGB(1,1-.35*f,1-.5*f)}});
- // 下のグラフ
- const gx=170,gw=740,gy=1130,gh=190;g.fillStyle='rgba(6,6,8,.62)';g.fillRect(gx-30,gy-gh-70,gw+60,gh+120);txt('受信した強さ',gx,gy-gh-38,F(34),BONE,'left');g.fillStyle='rgba(243,234,214,.5)';g.fillRect(gx,gy,gw,2);const p=[];for(let i=0;i<=120;i++){const u=i/120*2-1;p.push([gx+gw*i/120,gy-gh*Math.exp(-Math.pow(u*.5/.13,2))])}pen(p,cl((k+1)/2),6);
- const w0=gx+gw*.5-gw*.235,w1=gx+gw*.5+gw*.235;const q=P(t,47.6,48);if(q>0){g.globalAlpha=q;g.strokeStyle=BONE;g.lineWidth=3;g.beginPath();g.moveTo(w0,gy+10);g.lineTo(w0,gy+34);g.lineTo(w1,gy+34);g.lineTo(w1,gy+10);g.stroke();g.fillStyle='#0a0908';g.fillRect(540-74,gy+14,148,40);txt('72秒',540,gy+35,F(44),BONE);g.globalAlpha=1}}],
-// K いて座
-[49.15,52.62,t=>{const k=P(t,49.15,52.62),pr=starfield(t,{ra:285,de:-30,s:mix(25,31,eo(k)),rot:mix(-.08,.02,k),sgr:P(t,49.3,50.6)});const q=pr(TX,TY),a=P(t,50.4,50.9);if(a>0)ringMark(q,t,a);g.globalAlpha=a;txt('電波が来た方角',q[0]+30,q[1]-130,F(48),BONE);g.globalAlpha=P(t,49.6,50);txt('いて座',640,1120,F(60),'rgba(243,234,214,.85)');g.globalAlpha=1}],
-// L 水素の雲
-[52.62,57.75,t=>{hm.uniforms.t.value=t*2;hm.uniforms.f.value=P(t,53.95,56.4);R.render(HS,HC);g.drawImage(R.domElement,0,0);small('※イメージ');const k=eo(P(t,56.35,56.52));if(k>0){g.save();g.translate(540,720);g.rotate(-.12);const z=mix(1.7,1,k);g.scale(z,z);g.globalAlpha=k*.96;g.strokeStyle=RED;g.lineWidth=14;g.fillStyle='rgba(8,6,6,.55)';g.fillRect(-300,-120,600,240);g.strokeRect(-300,-120,600,240);txt('未証明',0,6,F(168),RED);g.restore()}}],
-// M ツイート
-[57.75,63.42,t=>{const o=ll(...PRICO),n=o.clone().normalize(),side=V(0,1,0).cross(n).normalize(),k=P(t,57.75,63.42),kk=eio(k);const go=t-59.2;
- earthShot(t,{sun:side.clone().add(n.clone().multiplyScalar(.5)).add(V(0,.4,0)),p:n.clone().multiplyScalar(mix(17,34,kk)).add(side.clone().multiplyScalar(-mix(15,24,kk))).add(V(0,-9,0)),l:n.clone().multiplyScalar(mix(13,24,kk)),up:n.clone().multiplyScalar(.9).add(side.clone().multiplyScalar(.42)).normalize(),fov:48,pre(){tw.visible=go>0;const q=new T.Object3D(),b=V(0,0,1).cross(n).normalize(),c=n.clone().cross(b);for(let i=0;i<TN;i++){const u=(go-h1(i)*3.6)*9;const a=h1(i+.31)*6.283,r=Math.sqrt(h1(i+.77))*(.35+Math.max(u,0)*.3);q.position.copy(n).multiplyScalar(10+u).addScaledVector(b,Math.cos(a)*r).addScaledVector(c,Math.sin(a)*r);q.quaternion.copy(cam.quaternion);q.rotateZ((h1(i+.5)-.5)*.5);q.scale.setScalar(u>0?.75+h1(i+.9)*.9:0);q.updateMatrix();tw.setMatrixAt(i,q.matrix)}tw.instanceMatrix.needsUpdate=true}});
- const a=P(t,59.9,60.2);if(a>0){const v=Math.floor(eo(P(t,60,61.5))*10000);g.globalAlpha=a;g.lineJoin='round';g.strokeStyle='#0a0808';for(const[q,y,f,w]of[[v.toLocaleString('en-US')+(v>=10000?'+':''),520,F(160,MONO,700),30],['件のツイート',650,F(60),18]]){g.lineWidth=w;g.font=f;g.textAlign='center';g.textBaseline='middle';g.strokeText(q,540,y);txt(q,540,y,f,'#fffaf0')};g.globalAlpha=1}else tag('2012.8.15','アレシボ天文台から送信',P(t,58,58.4))}],
-// N 静寂
-[63.42,65.95,t=>{const k=P(t,63.42,65.95),pr=starfield(t,{ra:TX,de:TY,s:mix(44,50,k)});g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,0,W,H);g.strokeStyle='rgba(216,40,28,.9)';g.lineWidth=4;g.beginPath();for(let x=130;x<=950;x+=4){const y=1040+(h1(x+Math.floor(t*24)*3)-.5)*5;x>130?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();txt('受信なし',540,1090,F(36),'rgba(243,234,214,.6)')}],
-// O 望遠鏡が消える
-[65.95,69.4,t=>{const k=P(t,65.95,69.4);field(0,eio(P(t,66.9,69.1)),V(mix(-46,-43.5,k),mix(4.4,4.1,k),mix(43,40.7,k)),V(-1,11.5,0),60)}],
-// P ゴルフ場
-[69.4,72.1,t=>{const f=golf.getObjectByName('f'),p=f.geometry.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,Math.sin(p.getX(i)*3.4-t*7)*.13*p.getX(i));p.needsUpdate=true;f.geometry.computeVertexNormals();const k=P(t,69.4,72);field(1,1,V(mix(-43.5,-42,k),mix(4.1,3.9,k),mix(40.7,39.3,k)),V(-1,11.5,0),60);g.globalAlpha=P(t,70.2,70.6);txt('音声 VOICEVOX:青山龍星',540,1500,F(30),'rgba(243,234,214,.8)');g.globalAlpha=1}]];
-await run({scenes:S,hook:{rows:[['宇宙人？に'],['返信済み',1]],end:4.72},shakes:[0,16.6,21.95,32.08,56.38],
- hud:t=>{if(!(t>=9.78&&t<12.9))hud(t)},
- captionText:(s,t)=>s=='6EQUJ5'?'['+CH.slice(0,LT.filter(x=>t>=x-.05).length)+']':null,bigCaption:s=>s=='6EQUJ5'});
+// a 返事が宇宙へ飛ぶ
+[0,a1,t=>{const n=ll(...PRICO).normalize(),side=V(0,1,0).cross(n).normalize(),k=t/a1*.75;
+ earthShot(t,{sun:side.clone().multiplyScalar(-.8).add(n.clone().multiplyScalar(.75)).add(V(0,.3,0)),p:n.clone().multiplyScalar(13+k*2.4).add(side.clone().multiplyScalar(-13-k*3)).add(V(0,-6,0)),l:n.clone().multiplyScalar(11.6+k*1.2),up:n.clone().multiplyScalar(.93).add(side.clone().multiplyScalar(.36)).normalize(),fov:50,boost:5,pre(){pulses.forEach((m,i)=>{const u=((t*.42+i/9+.35)%1);m.visible=true;m.position.copy(n).multiplyScalar(10.05+u*17);m.quaternion.setFromUnitVectors(V(0,0,1),n);m.scale.setScalar(.15+u*4.2);m.material.opacity=Math.pow(1-u,1.1)*.95;m.material.color.set(0xffc23c)})}});pulses.forEach(m=>m.material.color.set(0xff4a35));const pj=r=>{const v=n.clone().multiplyScalar(r).project(cam);return[540+v.x*540,960-v.y*960]};g.save();g.globalCompositeOperation='lighter';const A=pj(10),B=pj(19),G2=g.createLinearGradient(...A,...B);G2.addColorStop(0,'rgba(255,190,60,.75)');G2.addColorStop(1,'rgba(255,190,60,.12)');for(const[w,z]of[[60,.35],[16,1]]){g.globalAlpha=z;g.strokeStyle=G2;g.lineWidth=w;g.beginPath();g.moveTo(...A);g.lineTo(...B);g.stroke()}g.globalAlpha=1;for(let i=0;i<4;i++){const u=(t*.5+i/4)%1;glow(...pj(10+u*10),mix(120,60,u),'255,190,60',1-u*.5)}glow(...A,190,'255,190,60',1);g.restore();small('※イメージ')}],
+// a2 来た方と反対へ
+[a1,b,t=>{globe(t,540,780,185);const r=P(t,a1+.05,a1+.4),y=P(t,a1+.75,a1+1.15);arrow(-30,780,325,780,eo(r),84,RED);lab('電波が来た',222,610,mix(60,76,eo(r)),BONE);if(y>0){arrow(755,780,1110,780,eo(y),84,YEL);lab('返事',880,610,mix(100,140,back(y)),YEL)}small('※模式図')}],
+// b 望遠鏡
+[b,b1,(t,k)=>{field(0,0,V(mix(-46,-40,k),mix(4.5,3.6,k),mix(43,39,k)),V(-1,mix(12,11,k),0),58);small('※再現CG');lab('1977年',540,500,mix(225,240,eo(k)))}],
+[b1,c,(t,k)=>{field(0,0,V(mix(6,1,k),mix(1.6,2.1,k),mix(23,20,k)),V(FX-3,mix(8,9.5,k),-3),56);const a=P(t,at('b',2)-.5,at('b',2)+.1);g.save();g.globalCompositeOperation='lighter';for(let i=0;i<7;i++){const u=(t*.5+i/7)%1;g.strokeStyle=`rgba(255,70,45,${.95*Math.sin(u*PI)*a})`;g.lineWidth=16;g.beginPath();g.arc(700,120,90+u*900,1.45,2.45);g.stroke()}g.restore();const v=back(P(t,b1+.15,b1+.4));if(v>0&&t<at('b',2))by(540,930,v,0,()=>lab('望遠鏡',0,0,170));const s=back(P(t,at('b',2),at('b',2)+.3));if(s>0)by(700,470,s,0,()=>lab('電波',0,0,170,'#ff5a44'));small('※再現CG')}],
+// c 30倍
+[c,d,t=>{g.drawImage(paperTex,0,0);const Y=1140,k=eo(P(t,SPIKE,SPIKE+.28));for(let i=0;i<22;i++){const x=75+i*43;if(i==16)continue;const v=16+13*h1(i+Math.floor(t*10)*.37);g.fillStyle='rgba(27,24,19,.62)';g.fillRect(x,Y-v,28,v)}
+ const v=mix(20,750,k);g.fillStyle=RED;g.fillRect(75+16*43-8,Y-v,44,v);g.fillStyle=INK;g.fillRect(60,Y,960,6);txt('いつもの強さ',330,1055,F(64),INK);if(k>0)by(400,650,mix(1.6,1,k),-.05,()=>{g.globalAlpha=k;txt('30倍',0,0,F(290),RED)});small('※模式図',1)}],
+// d 記録用紙に赤ペン
+[d,e,t=>{const k=eio(P(t,d,d1-.3)),z=mix(1.5,2.75,k)*(1+.05*P(t,d1,e));sheet(mix(620,cx0-62,k),mix(700,cy0+30,k),z,mix(-.12,-.035,k));
+ const r=P(t,d1+.05,d1+.7);pen(RING,eio(r),4.6);const w=d1+.95,l=(d2-.1-w)/3;let tp=r>0?tip(RING,eio(r)):null;WOW.forEach((s,i)=>{const a=P(t,w+i*l,w+i*l+l*.9);if(a>0){pen(s,a,7.4);tp=tip(s,a)}});const x=wx+203,y=wy,a=P(t,d2-.02,d2+.08);if(a>0){pen([[x+6,y-16],[x-2,y+56]],a,7.8);tp=[x,y+80]}if(t>d2+.1)disc(x-5,y+80,5.4,RED);if(tp&&t<d2+.3)redpen(...tp);g.restore();
+ const s=eo(P(t,d2+.12,d2+.3));if(s>0)by(310,520,mix(1.5,1,s),-.05,()=>{g.globalAlpha=s;g.fillStyle=RED;g.fillRect(-245,-78,490,156);txt('すごい！',28,4,F(120),BONE)});small('※記録用紙の再現',1)}],
+// e 探しても、ない
+[e,e1,t=>{starfield(t,{ra:285,de:-28,s:mix(27,30,P(t,e,e1)),sgr:0});const D=(e1-e)/4,i=Math.min(3,Math.floor((t-e)/D)),u=(t-e)/D-i,A=i?NG[i-1]:[540,700],B=NG[i],z=eio(cl(u/.5)),x=mix(A[0],B[0],z),y=mix(A[1],B[1],z);NG.forEach((p,w)=>{if(w<i||(w==i&&u>.55))by(p[0],p[1],w==i?back(P(u,.55,.8)):1,0,()=>lab('なし',0,0,110,w==i?'#ff5a44':'#b3aa98'))});g.strokeStyle=YEL;g.lineWidth=10;g.beginPath();g.arc(x,y,165,0,7);g.stroke();for(let w=0;w<4;w++){const a=w*PI/2;g.beginPath();g.moveTo(x+Math.cos(a)*165,y+Math.sin(a)*165);g.lineTo(x+Math.cos(a)*215,y+Math.sin(a)*215);g.stroke()}small('※イメージ')}],
+[e1,f,(t,k)=>{starfield(t,{ra:285,de:-28,s:mix(30,33,k)});g.fillStyle='rgba(0,0,0,.45)';fill('rgba(0,0,0,.45)');lab('50回探した',540,480,112);const s=eo(P(t,e1+.3,e1+.5));if(s>0)by(540,820,mix(1.6,1,s),-.05,()=>{g.globalAlpha=s;lab('なし',0,0,400,'#ff4a35')})}],
+// f 噂
+[f,i0,t=>{fill('#8f1a12');for(let i=0;i<7;i++){g.fillStyle='rgba(0,0,0,.1)';g.beginPath();g.arc(540,1250,1250-i*170,0,7);g.fill()}
+ const s=back(P(t,f+.25,f+.55));if(s>0){balloon(540,650,900,430,s);by(540,650,s,0,()=>{alien(-270,0,1.5,.05*Math.sin(t*5));txt('宇宙人？',150,0,F(136),INK)})}
+ [[400,365,300],[850,350,330],[850,985,300]].forEach(([x,y,w],i)=>{const u=back(P(t,f1+i*.2,f1+.25+i*.2));if(u>0){balloon(x,y,w,150,u,YEL,i==1?1:-1);by(x,y,u,0,()=>txt(['マジ？','ほんと？','へえ！'][i],0,0,F(76),INK))}});
+ [150,410,670,930].forEach((x,i)=>{const y=1150+Math.abs(Math.sin(t*4+i*1.4))*-16;g.fillStyle=INK;disc(x,y,86,INK);g.beginPath();g.ellipse(x,y+270,150,200,0,0,7);g.fill()});small('※イメージ')}],
+// i 2012年 スマホ
+[i0,i1,t=>{fill('#d79f25');lab('2012年',560,455,170,INK,null);const r=eo(P(t,i0,i0+.35));by(540,870+500*(1-r),1,.02*Math.sin(t*2),()=>{g.fillStyle=INK;g.beginPath();g.roundRect(-270,-310,540,1000,60);g.fill();g.fillStyle='#f3ead6';g.beginPath();g.roundRect(-242,-270,484,920,34);g.fill();
+ ['こんにちは！','地球より','宇宙人へ'].forEach((s,i)=>{const u=back(P(t,i0+.6+i*.55,i0+.85+i*.55));if(u>0)by(i%2?25:-25,-185+i*165,u,0,()=>{g.fillStyle=i%2?'#e8c15a':RED;g.beginPath();g.roundRect(-205,-62,410,124,34);g.fill();txt(s,0,3,F(62),i%2?INK:BONE)})})});small('※イメージ',1)}],
+[i1,i2,t=>{fill('#0b0a0c');const u=t-i1;for(let i=0;i<190;i++){const p=(h1(i)+u*.42)%1,a=h1(i+.3)*6.28+p*1.5,r=1150*(1-p)*(1-p*.35)+20,s=mix(1.25,.25,p);g.save();g.globalAlpha=cl(p*8);g.translate(540+Math.cos(a)*r,760+Math.sin(a)*r);g.rotate((h1(i+.5)-.5)*.6);g.drawImage(bub,-93*s,-60*s,186*s,120*s);g.restore()}glow(540,760,420,'255,190,90',.55);const w=eo(P(t,i1+.1,i1+.35));by(540,760,mix(1.5,1,w)*(1+.03*u),-.04,()=>lab('1万件',0,0,310,YEL));small('※イメージ')}],
+[i2,n,t=>{const o=ll(...PRICO).normalize(),s=V(0,1,0).cross(o).normalize(),kk=eio(P(t,i2-.8,n+.4)),go=t-i2+1.6;
+ earthShot(t,{sun:s.clone().add(o.clone().multiplyScalar(.5)).add(V(0,.4,0)),p:o.clone().multiplyScalar(mix(17,34,kk)).add(s.clone().multiplyScalar(-mix(15,24,kk))).add(V(0,-9,0)),l:o.clone().multiplyScalar(mix(13,24,kk)),up:o.clone().multiplyScalar(.9).add(s.clone().multiplyScalar(.42)).normalize(),fov:48,pre(){
+ pulses.forEach((m,i)=>{const u=((t*.45+i/9)%1);m.visible=true;m.position.copy(o).multiplyScalar(10.05+u*30);m.quaternion.setFromUnitVectors(V(0,0,1),o);m.scale.setScalar(.3+u*7);m.material.opacity=Math.pow(1-u,1.1)*.8});
+ tw.visible=true;const q=new T.Object3D(),b=V(0,0,1).cross(o).normalize(),c=o.clone().cross(b);for(let i=0;i<TN;i++){const u=(go-h1(i)*3.6)*9,a=h1(i+.31)*6.283,r=Math.sqrt(h1(i+.77))*(.35+Math.max(u,0)*.3);q.position.copy(o).multiplyScalar(10+u).addScaledVector(b,Math.cos(a)*r).addScaledVector(c,Math.sin(a)*r);q.quaternion.copy(cam.quaternion);q.rotateZ((h1(i+.5)-.5)*.5);q.scale.setScalar(u>0?.75+h1(i+.9)*.9:0);q.updateMatrix();tw.setMatrixAt(i,q.matrix)}tw.instanceMatrix.needsUpdate=true}});small('※イメージ')}],
+// i2 返事の手紙
+[n,j,(t,k)=>{starfield(t*1,{ra:250-10*k,de:10,s:mix(26,34,k)});const s=back(P(t,n,n+.3));for(let i=0;i<5;i++){const u=(t*.8+i/5)%1;g.strokeStyle=`rgba(255,210,60,${.7*(1-u)})`;g.lineWidth=12;g.beginPath();g.arc(540,850,300+u*560,0,7);g.stroke()}envelope(540,850,mix(.7,1.12-.12*k,s),-.08+.03*Math.sin(t*3));by(540,480,s,0,()=>lab('返事',0,0,260,YEL));small('※イメージ')}],
+// j 山場 ほぼ反対側
+[j,q,t=>{globe(t,540,850,155);const r=eo(P(t,j+.1,j+.45)),y=eo(P(t,j+1.3,j+1.75)),z=eo(P(t,j+2.4,j+2.6));glow(125,718,130+14*Math.sin(t*6),'255,60,40',r);arrow(185,737,378,798,r,66,RED);if(r>0)lab('来た方向',200,632,72,'#ff6a55');if(y>0){arrow(705,830,mix(705,1040,y),mix(830,790,y),1,66,YEL);g.globalAlpha=y;lab('送った方向',845,660,76,YEL);g.globalAlpha=1}
+ if(z>0)by(540,478,mix(1.6,1,z),-.02,()=>{g.globalAlpha=z;g.fillStyle=RED;g.fillRect(-470,-92,940,184);txt('ほぼ反対側',0,5,F(170),BONE)});small('※模式図')}],
+// j2 向けなかった
+[q,q1,(t,k)=>{const z=mix(1.18,1.1,k);g.save();g.translate(540,800);g.scale(z,z);g.translate(-430,-870);dish(t,0,0);g.restore();lab('地面に固定',540,480,170);const a=eo(P(t,q+.5,q+.9));arrow(510,600,510,600+150*a,a>0?1:0,54,YEL);small('※模式図')}],
+[q1,G,t=>{dish(t,0,1);const r=eo(P(t,q1+.75,q1+1.1)),z=eo(P(t,q1+1.2,q1+1.4));if(r>0){glow(950,590,150+12*Math.sin(t*6),'255,60,40',r);arrow(900,640,665,875,r,62,RED);lab('電波',870,430,150,'#ff5a44')}if(z>0)by(735,805,mix(1.4,.72,z),0,()=>{g.globalAlpha=z;g.lineCap='round';for(const[w,c]of[[62,'#0a0808'],[38,BONE]]){g.lineWidth=w;g.strokeStyle=c;g.beginPath();g.moveTo(-105,-105);g.lineTo(105,105);g.moveTo(105,-105);g.lineTo(-105,105);g.stroke()}});small('※模式図')}],
+// g 正体は?
+[G,h,(t,k)=>{fill('#070606');g.save();g.globalCompositeOperation='lighter';for(let w=0;w<3;w++){g.strokeStyle=`rgba(216,40,28,${.75-.22*w})`;g.lineWidth=9-w*2;g.beginPath();for(let x=-20;x<=W+20;x+=6){const y=800+Math.sin(x*.022+t*7+w)*(330-w*70)*Math.exp(-Math.pow((x-540)/330,2))*(.6+.4*Math.sin(t*3+w));x>-20?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}g.restore();lab('正体は',540,440,200);by(540,840,1+.05*Math.sin(t*4)+.06*k,0,()=>lab('？',0,0,600,YEL))}],
+// h ガスの雲
+[h,k0,t=>{hm.uniforms.t.value=(t-h)*2+105;hm.uniforms.f.value=P(t,h2+.35,h2+2.6);R.render(HS,HC);g.drawImage(R.domElement,0,0);small('※イメージ');if(t<h2){const a=eo(P(t,h+1.1,h+1.4));g.globalAlpha=a;lab('ガスの雲',540,460,180);g.globalAlpha=1}
+ const k=eo(P(t,h3+.35,h3+.52));if(k>0)by(540,720,mix(1.7,1,k),-.08,()=>{g.globalAlpha=k;g.strokeStyle=RED;g.lineWidth=16;g.fillStyle='rgba(243,234,214,.94)';g.fillRect(-460,-130,920,260);g.strokeRect(-460,-130,920,260);txt('証明はまだ',0,6,F(170),RED)})}],
+// k m ひとりで光る星
+[k0,m,(t,k)=>{lone(t,mix(.8,1,k));small('※イメージ')}],
+[m,DUR+.1,t=>{lone(t,1);const s=back(P(t,m+.1,m+.4));if(s>0){balloon(600,480,500,270,s,BONE,-1);if(s>.8)for(let i=0;i<3;i++)disc(470+i*130,480,34,Math.floor((t-m-.4)/.4)%4>i?INK:'#cdc3ab')}small('※イメージ');g.globalAlpha=P(t,at('m','end')+.2,at('m','end')+.6);txt('音声 VOICEVOX:青山龍星',540,1480,F(34),'rgba(243,234,214,.85)');g.globalAlpha=1}]];
+function lone(t,z){fill('#030408');for(let i=0;i<130;i++){g.globalAlpha=.15+.3*h1(i+.7);disc(540+(h1(i)-.5)*1300*z,900+(h1(i+.3)-.5)*2100*z,1+1.6*h1(i+.6),'#cfd6e6')}g.globalAlpha=1;const p=.8+.2*Math.sin(t*3.2);for(let i=0;i<3;i++){const u=(t*.33+i/3)%1;g.strokeStyle=`rgba(255,210,60,${.55*(1-u)})`;g.lineWidth=5;g.beginPath();g.arc(440,850,50+u*330,0,7);g.stroke()}glow(440,850,(230+70*p)*z,'255,205,110',1)}
+await run({scenes:S,hook:{rows:[['宇宙人への返事'],['ほぼ反対側に',1]],end:a1},shakes:[0,SPIKE,d2,e1+.32,j+2.42,q1+1.22,h3+.37]});
