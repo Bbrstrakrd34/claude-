@@ -143,6 +143,6 @@ const S=[
  const k=eo(P(t,h3+.35,h3+.52));if(k>0)by(540,720,mix(1.7,1,k),-.08,()=>{g.globalAlpha=k;g.strokeStyle=RED;g.lineWidth=16;g.fillStyle='rgba(243,234,214,.94)';g.fillRect(-460,-130,920,260);g.strokeRect(-460,-130,920,260);txt('証明はまだ',0,6,F(170),RED)})}],
 // k m ひとりで光る星
 [k0,m,(t,k)=>{lone(t,mix(.8,1,k));small('※イメージ')}],
-[m,DUR+.1,t=>{lone(t,1);const s=back(P(t,m+.1,m+.4));if(s>0){balloon(600,480,500,270,s,BONE,-1);if(s>.8)for(let i=0;i<3;i++)disc(470+i*130,480,34,Math.floor((t-m-.4)/.4)%4>i?INK:'#cdc3ab')}small('※イメージ');g.globalAlpha=P(t,at('m','end')+.2,at('m','end')+.6);txt('音声 VOICEVOX:青山龍星',540,1480,F(34),'rgba(243,234,214,.85)');g.globalAlpha=1}]];
+[m,DUR+.1,t=>{lone(t,1);const s=back(P(t,m+.1,m+.4));if(s>0){balloon(600,480,500,270,s,BONE,-1);if(s>.8)for(let i=0;i<3;i++)disc(470+i*130,480,34,Math.floor((t-m-.4)/.4)%4>i?INK:'#cdc3ab')}small('※イメージ');}]];
 function lone(t,z){fill('#030408');for(let i=0;i<130;i++){g.globalAlpha=.15+.3*h1(i+.7);disc(540+(h1(i)-.5)*1300*z,900+(h1(i+.3)-.5)*2100*z,1+1.6*h1(i+.6),'#cfd6e6')}g.globalAlpha=1;const p=.8+.2*Math.sin(t*3.2);for(let i=0;i<3;i++){const u=(t*.33+i/3)%1;g.strokeStyle=`rgba(255,210,60,${.55*(1-u)})`;g.lineWidth=5;g.beginPath();g.arc(440,850,50+u*330,0,7);g.stroke()}glow(440,850,(230+70*p)*z,'255,205,110',1)}
 await run({scenes:S,hook:{rows:[['宇宙人から？'],['連絡が届いた',1]],end:a1},shakes:[0,SPIKE,d2,e1+.32,j+2.42,q1+1.22,h3+.37]});

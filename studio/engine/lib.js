@@ -77,13 +77,15 @@ const img=u=>new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.oner
 function photo(i,k,o={}){const z=mix(...(o.z??[1.02,1.12]),k),s=Math.max(W/i.width,H/i.height)*z,x=mix(...(o.x??[0,0]),k),y=mix(...(o.y??[0,0]),k);g.drawImage(i,540-i.width*s/2+x,960-i.height*s/2+y,i.width*s,i.height*s)}
 function headline(t,rows,end){const z=1+.05*t/end,o=1-P(t,end-.22,end);g.save();g.globalAlpha=o;g.translate(540,640);g.rotate(-.035);g.scale(z,z);g.lineJoin='round';g.textAlign='center';g.textBaseline='middle';const mid=rows.length>1?[-125,75,235]:[0];rows.forEach(([q,c],i)=>{let f=c?236:150;g.font=F(f);while(g.measureText(q).width>960){f-=4;g.font=F(f)}g.shadowColor='rgba(0,0,0,.8)';g.shadowBlur=30;g.strokeStyle='#0a0808';g.lineWidth=f*.15;g.strokeText(q,0,mid[i]);g.shadowBlur=0;g.fillStyle=c?'#ffd23c':'#fffaf0';g.fillText(q,0,mid[i])});g.restore()}
 // 話の登録。scenes:[[開始,終了,描く関数]], hook:{rows:[[文字,強調?]],end}, shakes:[秒], hud:関数
+const CREDIT='音声 VOICEVOX:青山龍星';
 async function run(e){EPI=e;hookEnd=e.hook?.end??0;const S=e.scenes;S.forEach((s,i)=>{if(i&&Math.abs(s[0]-S[i-1][1])>.001)console.error('場面の間が空いている: '+S[i-1][1]+' -> '+s[0])});if(S.at(-1)[1]<DUR)console.error('最後の場面が短い');
  window.frame=t=>{g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,W,H);
  const fr=Math.round(t*30),s=S.find(s=>t>=s[0]&&t<s[1])??S.at(-1);
  let q=0;for(const h of e.shakes??[])q+=t>=h&&t<h+.35?(1-(t-h)/.35):0;g.save();const j=q*q*14;g.translate(540+(h1(fr)-.5)*j,960+(h1(fr+.5)-.5)*j);const z=1+q*.022;g.scale(z,z);g.translate(-540,-960);s[2](t,P(t,s[0],s[1]));g.restore();
  g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.drawImage(vig,0,0);e.hud?.(t);if(e.hook&&t<hookEnd)headline(t,e.hook.rows,hookEnd);caption(t);
  g.globalCompositeOperation='overlay';g.globalAlpha=.10;const n=noise[fr%6],ox=h1(fr)*200,oy=h1(fr+9)*200;for(let y=-oy;y<H;y+=810)for(let x=-ox;x<W;x+=810)g.drawImage(n,x,y,810,810);
- g.globalCompositeOperation='source-over';g.globalAlpha=1;if(t>DUR-.2){g.fillStyle=`rgba(0,0,0,${P(t,DUR-.2,DUR-.05)})`;g.fillRect(0,0,W,H)}};
- const src=(await(await fetch(EP+'scene.js')).text())+JSON.stringify(TL)+'0123456789+,.';
+ g.globalCompositeOperation='source-over';g.globalAlpha=1;if(t>DUR-2.2){/* 声のクレジット(利用ルールで必須。投稿文には書かないので消さない) */g.save();g.globalAlpha=P(t,DUR-2.2,DUR-1.9);g.lineJoin='round';g.font=F(36);g.textAlign='center';g.textBaseline='middle';g.strokeStyle='#0a0808';g.lineWidth=8;g.strokeText(CREDIT,540,250);g.fillStyle='#fffaf0';g.fillText(CREDIT,540,250);g.restore()}
+ if(t>DUR-.2){g.fillStyle=`rgba(0,0,0,${P(t,DUR-.2,DUR-.05)})`;g.fillRect(0,0,W,H)}};
+ const src=(await(await fetch(EP+'scene.js')).text())+JSON.stringify(TL)+CREDIT+'0123456789+,.';
  await Promise.all([document.fonts.load(F(100),src),document.fonts.load(F(40,MONO,700),'0AZ'),document.fonts.load(F(40,MONO,400),'0AZ')]);window.duration=DUR;window.ready=true}
 export {T,W,H,g,RED,PAPER,INK,BONE,cl,P,mix,eo,eio,h1,F,MONO,V,R,cam,shot,sky,eN,eD,ES,earth,eg,earthMat,ll,props,earthShot,HS,HC,hm,paperTex,vig,txt,pen,spl,starfield,ringMark,tag,small,at,TL,DUR,img,photo,run};

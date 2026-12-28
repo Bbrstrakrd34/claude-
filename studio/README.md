@@ -6,6 +6,7 @@
 `studio/setup.sh` のあと `studio/studio.sh <命令> <話>`
 - `new` 話のフォルダを作る / `voice [--kana]` 声と字幕の時刻 / `sound` BGMと効果音
 - `stills [秒,秒]` 確認用の一覧画像 `out/<話>/sheet.jpg` / `video` 書き出しと自動検査 / `check` 検査だけ
+- `PARTS=3 studio/studio.sh video <話>` 4等分のうち3番(0〜3)だけ書き出し直す。長さと、ほかの部分の絵を変えていないときだけ使う
 - `NOVOICE=1 studio/studio.sh video <話>` 自分の声を入れる用も作る
 
 ## 台本 script.txt
@@ -17,6 +18,9 @@
 
 ## 音 sound.txt
 書式は `engine/sound.py` の先頭。時刻は `@行id.字幕番号+0.1` で台本に合わせられる
+
+## 投稿文 post.json
+投稿文に「音声 VOICEVOX…」「※映像は…」は書かない(持ち主の希望)。声のクレジットは `engine/lib.js` が動画の最後2秒に自動で出す。
 
 ## 絵 scene.js
 `template/scene.js` から始める。使える部品は `engine/lib.js` の最後の export。例は `episodes/001-wow/scene.js`(長いので必要な場面だけ読む)
