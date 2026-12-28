@@ -16,7 +16,7 @@ def parse():
             w=s[1:].split();o=dict(id=w[0],style=ST[w[1]],速=1.18,抑=1.2,間=.3,読点=.6,音量=1,c=[])
             for x in w[2:]:
                 k=re.match(r'(速|抑|間|読点|音量|直し|開始)(.+)',x);assert k,f'{n}行目: {x}'
-                o[k[1]]=k[2].split('>') if k[1]=='直し' else float(k[2])
+                o[k[1]]=[p.split('>') for p in k[2].split('|')] if k[1]=='直し' else float(k[2])
             L.append(o)
         else:
             d,_,y=s.partition(' = ');L[-1]['c'].append([d,y or re.sub(r'[\[\]/]','',d)+'、'])
@@ -30,8 +30,10 @@ def moras(q):
 def make(l):
     q=json.loads(post('/audio_query',text=''.join(c[1] for c in l['c']),speaker=l['style']))
     if '直し' in l:
-        a,b=l['直し'];assert a in q['kana'],f"{l['id']}: 直し元がない {q['kana']}"
-        q['kana']=q['kana'].replace(a,b);q['accent_phrases']=json.loads(post('/accent_phrases',text=q['kana'],speaker=l['style'],is_kana='true'))
+        for a,b in l['直し']:
+            assert a in q['kana'],f"{l['id']}: 直し元がない {q['kana']}"
+            q['kana']=q['kana'].replace(a,b)
+        q['accent_phrases']=json.loads(post('/accent_phrases',text=q['kana'],speaker=l['style'],is_kana='true'))
     q.update(speedScale=l['速'],intonationScale=l['抑'],pauseLengthScale=l['読点'],prePhonemeLength=.04,postPhonemeLength=.08,outputSamplingRate=48000)
     w=wave.open(io.BytesIO(post('/synthesis',q,speaker=l['style'])));a=np.frombuffer(w.readframes(w.getnframes()),'<i2').astype('f4')/32768;a=a[::w.getnchannels()]
     n=[sum(1 for m in moras(json.loads(post('/audio_query',text=c[1],speaker=l['style']))) if not m[1]) for c in l['c']]
