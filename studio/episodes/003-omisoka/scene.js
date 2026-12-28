@@ -1,9 +1,76 @@
-import {T,W,H,g,RED,PAPER,INK,BONE,P,mix,eo,eio,h1,F,MONO,V,ll,props,earthShot,starfield,ringMark,paperTex,txt,pen,spl,tag,small,at,DUR,img,photo,run} from '/engine/lib.js';
-// const p1=await img('p1.jpg');          // Gemini の画像を使うとき
-const A=0,B=at('hook','end');             // 時刻は必ず at('行id',字幕番号|'end') で台本から取る
-await run({
- scenes:[ // [開始,終了,(t,k)=>描く] すき間なく並べる。k は場面の中の進み 0..1
-  [A,B,(t,k)=>{starfield(t,{ra:285,de:-28,s:mix(26,31,k)})}],
-  [B,DUR+.1,(t,k)=>{g.drawImage(paperTex,0,0);txt('見出し',540,700,F(180),INK)}]],
- hook:{rows:[['小さい前置き'],['大見出し',1]],end:B},   // 1コマ目から出る
- shakes:[0]});                             // 画面を揺らす秒
+import {W,H,g,P,mix,eo,eio,h1,F,txt,pen,spl,small,at,DUR,run} from '/engine/lib.js';
+// 和紙と木版画の見た目。色は墨・朱・黄・紙だけ
+const K='#1d1914',S='#cf3a24',Y='#f2b92e',C='#f0e5ca',C2='#e0d0aa',WH='#fbf4e2',NIGHT='#2a2620',PI=Math.PI;
+const cl=x=>Math.min(1,Math.max(0,x)),back=x=>{x=cl(x);return 1+2.7*Math.pow(x-1,3)+1.7*Math.pow(x-1,2)};
+// 紙の繊維と版木の木目(全場面に重ねる)
+const tex=(()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d');
+ for(let i=0;i<5000;i++){q.strokeStyle=`rgba(${h1(i)>.5?'90,70,40':'255,250,235'},${.05+h1(i+.2)*.09})`;const x=h1(i+.4)*W,y=h1(i+.6)*H,a=h1(i+.8)*6.28,l=6+h1(i+.9)*28;q.beginPath();q.moveTo(x,y);q.quadraticCurveTo(x+Math.cos(a)*l,y+Math.sin(a)*l,x+Math.cos(a+.6)*l*1.6,y+Math.sin(a+.6)*l*1.6);q.stroke()}
+ for(let i=0;i<120;i++){q.strokeStyle=`rgba(80,55,25,${.03+.05*h1(i)})`;q.lineWidth=1+2*h1(i+.3);q.beginPath();for(let x=0;x<=W;x+=60)q.lineTo(x,i*16+14*Math.sin(x*.004+i*.13)+6*Math.sin(x*.011+i*.4));q.stroke()}return c})();
+const fill=c=>{g.fillStyle=c;g.fillRect(-60,-60,W+120,H+120)};
+const poly=(p,f,w=0,s=K)=>{g.beginPath();p.forEach(q=>g.lineTo(q[0],q[1]));g.closePath();if(f){g.fillStyle=f;g.fill()}if(w){g.lineWidth=w;g.strokeStyle=s;g.lineJoin='round';g.stroke()}};
+const box=(x,y,w,h,f,l=0,s=K)=>poly([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],f,l,s);
+const disc=(x,y,r,f,l=0,s=K)=>{g.beginPath();g.arc(x,y,r,0,7);if(f){g.fillStyle=f;g.fill()}if(l){g.lineWidth=l;g.strokeStyle=s;g.stroke()}};
+const line=(p,w,c=K)=>{g.beginPath();p.forEach(q=>g.lineTo(q[0],q[1]));g.lineWidth=w;g.strokeStyle=c;g.lineCap=g.lineJoin='round';g.stroke()};
+const grad=(y0,y1,a,b)=>{const q=g.createLinearGradient(0,y0,0,y1);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(-60,Math.min(y0,y1),W+120,Math.abs(y1-y0))};
+const by=(x,y,s,r,f)=>{g.save();g.translate(x,y);g.rotate(r);g.scale(s,s);f();g.restore()};
+// 縁どり文字
+const T=(s,x,y,px,c=K,o=C,w=.14)=>{g.font=F(px);g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';if(o){g.strokeStyle=o;g.lineWidth=px*w;g.strokeText(s,x,y)}g.fillStyle=c;g.fillText(s,x,y)};
+const tate=(s,x,y,px,c,lh=1.08)=>[...s].forEach((q,i)=>T(q,x,y+i*px*lh,px,c,null));
+const cloud=(x,y,w,c)=>{g.fillStyle=c;for(const[a,b,l]of[[0,0,1],[.18,34,.7],[-.12,-34,.6]]){g.beginPath();g.roundRect(x+w*a,y+b-19,w*l,38,19);g.fill()}};
+const mist=(t,c=C2)=>{cloud(-160+t*9%60,330,430,c);cloud(760-t*7%60,640,480,c);cloud(-200+t*8%60,1010,430,c);cloud(700-t*9%60,1500,480,c);cloud(-60+t*6%60,1690,520,c)};
+// 日めくり1枚(中央x,上端y)
+function sheet(x,y,w,h,m,d,o={}){const b=h*.27,L=x-w/2;box(L,y,w,h,WH,7);box(L,y,w,b,o.band??K,7);for(const q of[.12,.88]){disc(L+w*q,y+b*.5,h*.022,C)}
+ T(m,x,y+b*.54,b*.76,o.bc??WH,null);if(!d)return;const D=d.replace('日','');let f=h*.74;const wd=()=>{g.font=F(f);const a=g.measureText(D).width;if(d==D)return[a,0];g.font=F(f*.42);return[a,g.measureText('日').width]};let q=wd();while(q[0]+q[1]>w*.86){f-=4;q=wd()}
+ const x0=x-(q[0]+q[1])/2,yb=y+b+(h-b)*.5+f*.36;g.textBaseline='alphabetic';g.textAlign='left';g.fillStyle=o.dc??K;g.font=F(f);g.fillText(D,x0,yb);if(q[1]){g.font=F(f*.42);g.fillText('日',x0+q[0],yb)}}
+function cal(x,y,w,h,m,d,o={}){box(x-w/2+20,y+24,w,h,'rgba(29,25,20,.28)');for(let i=3;i>0;i--)box(x-w/2+i*5,y+i*6,w,h,C2,4);sheet(x,y,w,h,m,d,o)}
+// 斜めにめくれる紙 k:0..1
+function peel(x,y,w,h,k,old,neu){neu();if(k<=0)return old();if(k>=1)return;const l=Math.hypot(.42,1),nx=.42/l,ny=1/l,c0=nx*(x+w/2)+ny*(y+h),c1=nx*(x-w/2)+ny*(y-h*.05),c=mix(c0,c1,k),B=3000,px=nx*c,py=ny*c,half=()=>{g.beginPath();g.moveTo(px-ny*B,py+nx*B);g.lineTo(px+ny*B,py-nx*B);g.lineTo(px+ny*B-nx*B,py-nx*B-ny*B);g.lineTo(px-ny*B-nx*B,py+nx*B-ny*B);g.closePath();g.clip()};
+ g.save();half();old();g.save();g.transform(1-2*nx*nx,-2*nx*ny,-2*nx*ny,1-2*ny*ny,2*c*nx,2*c*ny);box(x-w/2,y,w,h,'#d9c79c',7);g.restore();g.restore()}
+// 月 a:0新月 .5満月。北半球なので右から満ちる
+function moon(x,y,r,a,lit=Y,dark='#4a4338'){disc(x,y,r,dark);const c=Math.cos(2*PI*a),m=a>.5?-1:1;if(a<.012||a>.988){disc(x,y,r,null,r*.05,lit);return}g.save();g.translate(x,y);g.scale(m,1);g.beginPath();g.arc(0,0,r,-PI/2,PI/2);g.ellipse(0,0,Math.abs(c)*r,r,0,PI/2,-PI/2,c>0);g.closePath();g.fillStyle=lit;g.fill();g.restore()}
+// 給料袋
+function bag(x,y,w,c=WH,s=1){const h=w*1.5;box(x-w/2+w*.05,y+w*.06,w,h,'rgba(29,25,20,.28)');box(x-w/2,y,w,h,c,Math.max(4,w*.018));poly([[x-w/2,y],[x+w/2,y],[x+w*.4,y+h*.13],[x-w*.4,y+h*.13]],c==S?'#a92c1a':C2,Math.max(4,w*.018));if(s)tate('給料',x,y+h*.4,w*.4,c==S?WH:K)}
+const ring=(x,y,rx,ry,k,w=16)=>pen([...Array(61)].map((_,i)=>{const a=-2+i/60*6.7;return[x+Math.cos(a)*rx*(1+i*.0012),y+Math.sin(a)*ry*(1+i*.0012)]}),cl(k),w,S);
+function stamp(x,y,s,k,q){if(k<=0)return;by(x,y,mix(1.9,1,eo(cl(k))),-.13,()=>{g.globalAlpha=cl(k*3);g.fillStyle=S;g.beginPath();g.roundRect(-s*.62,-s/2,s*1.24,s,s*.08);g.fill();g.strokeStyle=WH;g.lineWidth=s*.028;g.beginPath();g.roundRect(-s*.56,-s*.44,s*1.12,s*.88,s*.05);g.stroke();T(q,0,s*.02,s*.5,WH,null);for(let i=0;i<60;i++)disc((h1(i)-.5)*s*1.24,(h1(i+.5)-.5)*s,1+3*h1(i+.2),C)})}
+function house(x,y,w,h,n){box(x,y-h,w,h,n%2?'#c9b283':C2,6);const e=w*.09;poly([[x-e,y-h],[x+w+e,y-h],[x+w-e*.6,y-h-w*.27],[x+e*.6,y-h-w*.27]],K);for(let i=1;i<9;i++)line([[mix(x-e,x+w+e,i/9),y-h-5],[mix(x+e*.6,x+w-e*.6,i/9),y-h-w*.25]],3,'#6b604d');
+ for(let i=0;i<7;i++)line([[x+w*(.12+i*.127),y-h+16],[x+w*(.12+i*.127),y-h*.55]],6);box(x+w*.1,y-h*.5,w*.8,h*.17,n%2?S:K);for(let i=1;i<4;i++)line([[x+w*(.1+.2*i),y-h*.5+8],[x+w*(.1+.2*i),y-h*.34]],4,C2);box(x+w*.1,y-h*.33,w*.8,h*.33,'#3a3227')}
+function walker(x,y,s,t,c=K){by(x,y+Math.abs(Math.sin(t*6))*-5,s,0,()=>{disc(0,-150,20,K);poly([[-60,-160],[0,-196],[60,-160]],Y,5);poly([[-26,-128],[26,-128],[40,-30],[-40,-30]],c,4,C);const a=Math.sin(t*6)*18;line([[-10,-30],[-10-a,0]],13);line([[10,-30],[10+a,0]],13)})}
+const HB=at('hook',1),b=at('b'),c=at('c'),c1=at('c',1),c2=at('c',2),d=at('d'),d1=at('d',1),e2=at('d2'),e=at('e'),f=at('f'),f1=at('f',1),q=at('g'),h=at('h'),i0=at('i'),i1=at('i',1),i2=at('i',2),n=at('i2'),n1=at('i2',1),j=at('j'),j1=at('j',1),k0=at('k'),k1=at('k',1),m=at('m'),mE=at('m','end');
+const flip=HB+1.35,NY={band:S,dc:S};
+const SC=[
+[0,HB,t=>{fill(C);mist(t);T('12月が',540,345,120);T('2日で終わった',540,490,142,S);const z=1+.012*t;by(540,850,z,0,()=>{cal(540-540,-250,620,500,'12月','2日')});ring(540,918,292,176,P(t,.9,1.5))}],
+[HB,b,t=>{fill(t>flip+.35?Y:C);mist(t,t>flip+.35?'#e3a61e':C2);const a=eo(P(t,HB,HB+.3)),z=mix(.8,1,a)+.05*back(P(t,flip+.5,flip+.9))*(1-P(t,flip+.9,flip+1.3));by(540,715,z,0,()=>{box(-380,-355,800,780,'rgba(29,25,20,.28)');for(let i=3;i>0;i--)box(-400+i*6,-380+i*7,800,780,C2,4);peel(0,-380,800,780,eio(P(t,flip,flip+.6)),()=>sheet(0,-380,800,780,'12月','2日'),()=>sheet(0,-380,800,780,'1月','1日',NY))})}],
+[b,c,t=>{fill(C2);mist(t,C);by(540,730,1+.02*(t-b),.05,()=>cal(0,-370,680,740,'12月','2日'));stamp(745,1000,350,P(t,b+1.02,b+1.2),'実話')}],
+[c,c1,(t,k)=>{grad(-60,500,'#c98a3c',C);grad(500,1960,C,C2);disc(830,745,100,S);const x=-26*k;poly([[90+x,1000],[395+x,640],[430+x,655],[470+x,636],[505+x,650],[850+x,1000]],'#8d8168');poly([[322+x,726],[395+x,640],[430+x,655],[470+x,636],[505+x,650],[580+x,726],[525+x,712],[480+x,745],[430+x,708],[380+x,742]],WH);cloud(40+30*k,850,460,C);cloud(620-30*k,900,460,C);
+ grad(1130,1980,'#cdb98c','#a38c5c');house(-90-50*k,1190,330,240,1);house(265-50*k,1175,280,200,2);house(570-50*k,1190,330,240,3);house(925-50*k,1175,300,210,4);walker(180+110*k,1200,1.05,t);walker(860-120*k,1200,1.1,t+.4,S);T('明治5年',540,505,mix(200,212,k),K,C);small('※イメージ',1)}],
+[c1,c2,(t,k)=>{fill(NIGHT);cloud(-120+40*k,420,420,'#3b352b');cloud(720-40*k,1050,460,'#3b352b');for(let i=0;i<40;i++)disc(h1(i)*W,h1(i+.3)*1150,2+3*h1(i+.6),'#cbb98c');const D=1+Math.min(14,Math.floor(eio(P(t,c1+.25,c2-.5))*14.99));moon(540,640,290,(D-1)/29.5);T(D==1?'新月＝1日':D==15?'満月＝15日':D+'日',540,1050,150,WH,NIGHT)}],
+[c2,d,t=>{fill(NIGHT);T('月の形で日付を決めた',540,420,96,Y,null);[1,4,8,11,15,19,23,27].forEach((D,i)=>{const a=back(P(t,c2+i*.09,c2+i*.09+.25));if(a<=0)return;const x=165+(i%4)*250,y=640+Math.floor(i/4)*310;by(x,y,a,0,()=>{moon(0,0,88,(D-1)/29.5);T(D+'日',0,145,80,WH,null)})})}],
+[d,e2,t=>{fill(C);box(540,-60,620,2040,C2);const r=eo(P(t,d,d+.25));T('明治5年の同じ日',540,390,118);T('日本',280-300*(1-r),555,105,S);T('欧米',800+300*(1-r),555,105);cal(280-300*(1-r),640,440,430,'12月','2日',{band:S,dc:S});cal(800+300*(1-r),640,440,430,'12月','31日');if(t>d1)by(540,592,back(P(t,d1,d1+.3)),-.1+.03*Math.sin(t*9),()=>{disc(0,0,104,Y,8);T('ズレ',0,4,88,K,null)})}],
+[e2,e,t=>{fill(Y);mist(t,'#e3a61e');const s=1-eio(P(t,e2+.35,e2+1.25)),o=s<=0;T(o?'日付をそろえる':'日本と欧米',540,400,o?130:150,K,null);if(!o){cal(540+260*s,570,mix(600,440,s),mix(560,430,s),'12月','31日');cal(540-260*s,570,mix(600,440,s),mix(560,430,s),'12月','2日',{band:S,dc:S})}else by(540,850,1+.07*Math.sin(PI*P(t,e2+1.25,e2+1.6)),0,()=>{cal(0,-280,640,560,'カレンダー','');T('1つに',0,80,200,S,null)})}],
+[e,f,t=>{fill(C);mist(t);const v=23;box(500,1080,80,900,'#8a7347',8);poly([[90,400],[540,300],[990,400],[990,450],[90,450]],K);box(130,450,820,660,'#d3b77c',10);for(let i=0;i<7;i++)line([[150,500+i*92],[930,505+i*92+8*Math.sin(i)]],3,'#b89a5e');T('切り替えまで',540,535,112,K,null);const pu=1+.05*Math.max(0,Math.sin((t-e)*5));T('あと',250,870,102,K,null);by(562,840,pu,0,()=>T(''+v,0,0,345,S,null));T('日',850,870,135,K,null)}],
+[f,f1,t=>{fill(C2);mist(t,C);T('12月3日',540,430,215,K,C2);line([[110,445],[mix(110,970,eo(P(t,f+1.05,f+1.3))),425]],t>f+1.05?22:0.01,S);const a=eo(P(t,f+1.3,f+1.55));if(a>0)poly([[470,570],[610,570],[610,570+90*a],[690,570+90*a],[540,570+190*a],[390,570+90*a],[470,570+90*a]],K);const z=P(t,f+1.6,f+1.8);if(z>0)by(540,955,mix(1.5,1,eo(z)),0,()=>{box(-450,-155,900,310,S,8);T('1月1日',0,8,240,WH,null)})}],
+[f1,q,t=>{fill(C);T('この年の12月',540,350,120);const x0=75,y0=440,cw=155,ch=138,s0=f1+.35;for(let i=0;i<30;i++){const X=x0+(i%6)*cw,Y0=y0+Math.floor(i/6)*ch;let y=Y0,r=0,x=X;if(i>1){const u=Math.max(0,t-s0-h1(i)*.75);y+=2300*u*u;r=u*(h1(i+.4)-.5)*5;x+=u*(h1(i+.8)-.5)*260}if(y>2000)continue;by(x+cw/2,y+ch/2,1,r,()=>{box(-cw/2+5,-ch/2+5,cw-10,ch-10,i<2?Y:WH,5);T(''+(i+1),0,3,94,K,null)})}
+ const a=P(t,s0+1.35,s0+1.6);if(a>0)by(540,850,mix(1.4,1,eo(a)),0,()=>{box(-440,-210,880,420,S,8);T('1月1日',0,8,240,WH,null)})}],
+[q,h,(t,k)=>{fill(S);cloud(-150+60*k,380,500,'#b83220');cloud(700-60*k,1090,500,'#b83220');by(560,720,mix(.96,1.05,k),-.04,()=>T('なぜ？',0,0,340,WH,K,.09))}],
+[h,i0,t=>{fill(Y);mist(t,'#e3a61e');const a=eo(P(t,h,h+.3));by(540,310+500*(1-a),1,.03*Math.sin(t*2.2),()=>bag(0,0,550));for(let i=0;i<6;i++){const u=P(t,h+.7+i*.12,h+1.05+i*.12);if(u>0){const x=[130,945,215,880,120,960][i],y=[1090,1070,1000,960,900,860][i];disc(x,y-600*(1-u*u),66,'#d99a1a',8);disc(x,y-600*(1-u*u),47,null,5)}}small('※イメージ',1)}],
+[i0,i2,t=>{fill(C);const u=eio(P(t,i1,i1+.45)),o=t>i1+.35;T(o?'1か月ふえて13か月':'1年は12か月',540,385,o?104:145,o?S:K);for(let i=0;i<13;i++){const nw=i==6,id=i<6?i:i-1;const pos=z=>[160+(z%5)*190,480+Math.floor(z/5)*222],A=pos(nw?6:id),B=pos(i);if(nw&&u<=0)continue;let x=mix(A[0],B[0],u),y=mix(A[1],B[1],u);const s=nw?1+.18*Math.sin(PI*P(t,i1+.3,i1+.9)):back(P(t,i0+i*.05,i0+i*.05+.2));if(nw){x=B[0];y=mix(1500,B[1],u)}if(s<=0)continue;if(nw)continue;card(x,y,s,(id+1)+'月',0)}
+ if(u>0){const s=1+.18*Math.sin(PI*P(t,i1+.3,i1+.9));card(160+190,mix(1500,480+222,u),s,'＋1',1)}}],
+[i2,n,t=>{fill(C2);mist(t,C);const a=eo(P(t,i2,i2+.25));by(540,715,mix(.85,1,a),0,()=>{box(-430,-375,900,790,'rgba(29,25,20,.28)');box(-450,-400,900,790,WH,8);box(-450,-400,900,240,K,8);T('次の年',0,-275,170,WH,null);T('そのままなら',0,-60,110,K,null);const z=P(t,i2+1,i2+1.2);if(z>0)by(0,185,mix(1.6,1,eo(z)),0,()=>T('13か月',0,0,250,S,null))})}],
+[n,j,t=>{const x=n1+.95,o=t>x+.35;fill(o?Y:C);by(540,440,1+.12*Math.sin(PI*P(t,x+.35,x+.7)),0,()=>T('給料'+(o?'12回':'13回'),0,0,205,o?S:K,o?Y:C));for(let i=0;i<13;i++){const r=i>6?1:0,z=i==12,s=back(P(t,n+i*.07,n+i*.07+.2));if(s<=0)continue;let X=132+(i-r*7)*136+r*68,Y0=600+r*265,a=0;if(z){const u=P(t,x,x+.7);if(u>=1)continue;X+=500*u*u;Y0-=700*u-500*u*u;a=u*2.4}by(X,Y0+90,s,a,()=>bag(0,-90,118,z&&t>n1+.3?S:WH))}}],
+[j,j1,(t,k)=>{fill('#3a3227');box(60,290,960,1300,Y);const r=g.createRadialGradient(430,800,80,430,800,760);r.addColorStop(0,'rgba(255,240,190,.9)');r.addColorStop(1,'rgba(242,185,46,0)');g.fillStyle=r;g.fillRect(60,290,960,1300);
+ g.save();g.beginPath();g.rect(60,290,960,1300);g.clip();by(400,1240,1,.012*Math.sin(t*1.8),()=>{g.fillStyle='#2b241b';g.beginPath();g.ellipse(0,-560,92,112,0,0,7);g.fill();box(-42,-480,84,90,'#2b241b');g.beginPath();g.moveTo(-60,-425);g.quadraticCurveTo(-235,-390,-270,-150);g.lineTo(-330,400);g.lineTo(330,400);g.lineTo(270,-150);g.quadraticCurveTo(235,-390,60,-425);g.closePath();g.fill()});g.restore();
+ for(const x of[60,300,540,780,1020])line([[x,290],[x,1600]],x%480==60?24:9);for(const y of[290,560,830,1100,1370])line([[60,y],[1020,y]],y==290?24:9);const a=eo(P(t,j+.8,j+1.15));if(a>0){box(735,mix(100,345,a),230,760,WH,8);tate('大隈重信',850,mix(215,460,a),165,K,1.07)}small('※イメージ',1)}],
+[j1,k0,(t,k)=>{fill(C2);mist(t,C);T('あとで語った話',540,490,138);by(540,860,1+.02*k,-.03,()=>{poly([[-440,-215],[0,-190],[440,-215],[440,235],[0,260],[-440,235]],K);poly([[-420,-230],[-210,-250],[0,-215],[0,225],[-210,195],[-420,212]],WH,7);poly([[420,-230],[210,-250],[0,-215],[0,225],[210,195],[420,212]],WH,7);const p=P(t,j1+.1,k0-.5)*12;for(let i=0;i<12;i++){const x=375-i*62-(i>5?48:0),v=cl(p-i);if(v>0)line(Array.from({length:18},(_,z)=>[x+5*Math.sin(z*1.7+i*2),-175+z*19*v]),11,'#4a4338')}});small('※イメージ',1)}],
+[k0,k1,(t,k)=>{fill(C);mist(t);T('この年の最後の日',540,390,118);by(540,800,mix(.97,1.03,k),0,()=>{cal(0,-300,700,620,'明治5年','');T('？',0,95,330,S,null)})}],
+[k1,m,t=>{fill(C);mist(t);T('12月31日',540,330,165,K);const s=eo(P(t,k1+.75,k1+1));if(s>0)line([[150,343],[mix(150,930,s),320]],22,S);const a=P(t,k1+1.5,k1+1.72);if(a>0){T('この年の大晦日',540,480,100,S);by(540,850,mix(1.35,1,eo(a)),0,()=>cal(0,-300,740,590,'12月','2日',{band:S}));ring(540,928,335,200,P(t,k1+1.95,k1+2.5),20)}}],
+[m,DUR+.1,t=>{const u=t-m;fill('#ead9b2');box(-60,1240,1200,800,'#a98a55');box(-60,1225,1200,26,K);// 窓と雪
+ box(640,330,380,560,NIGHT,16);g.save();g.beginPath();g.rect(648,338,364,544);g.clip();disc(910,430,46,Y);poly([[640,890],[640,760],[760,690],[880,770],[1020,700],[1020,890]],'#5a5142');poly([[640,800],[760,715],[880,795],[1020,730],[1020,700],[880,770],[760,690],[640,760]],WH);for(let i=0;i<44;i++)disc(648+(h1(i)*364+14*Math.sin(t+i)+364)%364,338+(h1(i+.5)*544+t*(38+34*h1(i+.2)))%544,4+5*h1(i+.7),WH);g.restore();line([[830,330],[830,890]],12);line([[640,610],[1020,610]],12);box(610,884,440,26,K);
+ disc(325,395,11,K);line([[245,470],[325,398],[405,470]],6);by(325,0,1,.008*Math.sin(t*1.5),()=>cal(0,470,500,600,'12月','31日',{band:S}));
+ // こたつとみかん
+ poly([[110,1330],[970,1330],[1090,1980],[-10,1980]],S,8);for(let i=0;i<6;i++)line([[190+i*140,1345],[130+i*164,1960]],7,'#e9a08a');box(70,1285,940,52,'#6b4f28',8);if(t>mE+.05){const a=eo(P(t,mE+.1,mE+.5));for(const[x,y]of[[770,1235],[850,1235],[810,1180]]){disc(x,y,46,Y,7);disc(x,y-30,6,K)}g.globalAlpha=a;T('よいお年を',540,1435,165,WH,K);g.globalAlpha=1}small('※イメージ',1)}]];
+function card(x,y,s,q,r){by(x,y+100,s,0,()=>{box(-80,-92,172,206,'rgba(29,25,20,.28)');box(-86,-100,172,206,r?S:WH,6);if(r)T(q,0,6,92,WH,null);else{disc(0,-42,40,Y,5);T(q,0,52,q.length>2?68:78,K,null)}})}
+SC.forEach((s,i)=>{if(i&&s[0]!=SC[i-1][1])console.error('すき間 '+i)});
+const SH=[0,flip+.5,b+1.12,e,f+1.7,f1+1.75,q,i2+1.1,n1+1.3,k1+1.6];
+await run({scenes:[[0,DUR+.1,()=>fill(C)]],
+ hud:t=>{ // 共通の黒い縁かげより上に描いて、紙の明るさを保つ
+ const s=SC.find(s=>t>=s[0]&&t<s[1])??SC.at(-1),fr=Math.round(t*30);let k=0;for(const x of SH)if(t>=x&&t<x+.3)k=1-(t-x)/.3;const J=k*k*12;g.save();g.translate((h1(fr)-.5)*J,(h1(fr+.5)-.5)*J);s[2](t,P(t,s[0],s[1]));g.restore();g.globalAlpha=1;g.globalCompositeOperation='multiply';g.drawImage(tex,0,0);g.globalCompositeOperation='source-over'}});
