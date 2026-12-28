@@ -1,4 +1,117 @@
-曲 0 .85 60 .8 66 0
-拍 0 60
-雑音 0 .015 66 .01
-音 boom 0 .6
+# クイズ番組風: 出題は軽く、正解と判定で大きく
+曲 0 .7 @b .6 @b2.end .6 @b2.end+.15 .1 @c .1 @c+.15 .8 @f-.1 .7 @f .3 @g .6 @i .6 @i+.2 .3 @j.end-.8 .3 @j.end-.4 .7 @l .5 @l2 .75 @m .5 66 0
+拍 0 @b2.end
+拍 @c @e.end
+拍 @g @h.end
+拍 @j.end-.7 @k2.end
+拍 @l2 @m
+旋律 @c @e
+旋律 @l2 @m.end
+雑音 0 .010 66 .010
+風 0 0 @g-.1 0 @g .05 @g.1 .03 @g.1+.2 0 @m-.1 0 @m .04 65.6 .04 66 0
+音 boom 0 .5
+音 ping .05 .09 784
+音 ping .17 .09 1047
+音 click @a.1 .3
+音 ping @a.1 .09 880
+音 click @a.1+.25 .25
+音 ping @a.1+.25 .09 660
+音 click @a.1+.5 .25
+音 click @a.1+.75 .25
+# A
+音 whoosh @b-.4 .18
+音 ping @b .14 880
+音 ping @b+.12 .12 1175
+音 pen @b+.5 .3 .9
+音 hit @b+1.65 .4
+# B
+音 whoosh @b2-.4 .18
+音 ping @b2 .14 660
+音 ping @b2+.12 .12 880
+音 hit @b2+1.15 .5
+# 考える時間
+音 click @b2.end+.1 .4
+音 ping @b2.end+.1 .08 1320
+音 click @b2.end+.35 .4
+音 ping @b2.end+.35 .08 1320
+音 click @b2.end+.6 .4
+音 ping @b2.end+.6 .08 1320
+# 正解
+音 boom @c .5 1.4
+音 ping @c .13 1047
+音 ping @c+.1 .13 1319
+音 ping @c+.2 .13 1568
+音 ping @c+.3 .15 2093
+音 whoosh @c+.95 .25
+音 hit @c+1.4 .55
+音 hit @d .4
+音 whoosh @d+1.3 .16
+音 hit @d+1.7 .6
+音 pen @e+.7 .25 .5
+音 pen @e+1.75 .25 .4
+音 pen @e+2.4 .25 .4
+音 boom @f .35 1.6
+音 ping @f+.05 .07 440
+音 ping @f+.3 .07 415
+音 whoosh @g-.4 .2
+音 hit @g .45
+音 pen @g+.2 .2 .9
+音 whoosh @g.1-.35 .16
+音 ping @g.1+.55 .08 988
+音 click @g.2 .3
+音 pen @g.2+.35 .4 .25
+音 hit @g.2+.55 .4
+音 click @g.2+.85 .3
+音 pen @g.2+1.25 .4 .25
+音 hit @g.2+1.45 .4
+音 whoosh @h-.4 .16
+音 whoosh @h+1.2 .22
+音 ping @h+1.8 .09 784
+音 ping @h+2.1 .11 1175
+# B の判定
+音 boom @i .4 1.6
+音 ping @i .13 660
+音 hit @i+1.3 .5
+音 click @j-.05 .25
+音 click @j+.2 .25
+音 click @j+.45 .25
+音 click @j+.7 .25
+音 whoosh @j.end-1.1 .25
+音 boom @j.end-.7 .55 1.6
+音 ping @j.end-.7 .16 155
+音 ping @j.end-.5 .16 147
+音 pen @k .16 .8
+音 pen @k+.9 .16 .8
+音 whoosh @k.1 .16
+音 hit @k.1+.87 .55
+音 ping @k.1+.87 .1 220
+音 click @k2 .3
+音 pen @k2+.2 .14 .9
+音 whoosh @k2.1+.65 .22
+音 hit @k2.1+1.13 .55
+音 ping @k2.1+1.15 .1 1568
+音 boom @k2.2 .3 2
+音 click @k2.2+1.95 .35
+音 hit @l .35
+音 pen @l.1+.75 .4 .35
+音 hit @l.1+1.05 .55
+# よろいの足音
+音 click @l2+.15 .3
+音 ping @l2+.15 .05 2400
+音 click @l2+.65 .3
+音 ping @l2+.65 .05 2250
+音 click @l2+1.1 .3
+音 ping @l2+1.1 .05 2400
+音 hit @l2+1.33 .6
+音 ping @l2+1.33 .1 1900
+音 pen @l2.1 .3 .35
+音 boom @l2.1+.75 .5 1.4
+音 click @m+.2 .2
+音 ping @m+.2 .03 1500
+音 click @m+.9 .2
+音 ping @m+.9 .03 1400
+音 click @m+1.6 .2
+音 ping @m+1.6 .03 1500
+音 whoosh @m.end-.1 .14
+音 ping @m.end+1.2 .09 784
+音 ping @m.end+1.35 .1 1175

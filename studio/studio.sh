@@ -11,7 +11,7 @@ import json;L=json.load(open('$D/timeline.json'));c=[0]+[x[0]+.45 for l in L for
  local run; run=$(date +%H%M%S); mkdir -p "$O/$run/still"; IFS=, read -ra X <<<"$T"; local ps=(); for k in 0 1 2; do local l=""; for ((i=k;i<${#X[@]};i+=3)); do l+="${X[i]},"; done; [ -n "$l" ] && { node "$S/engine/render.mjs" "$ep" "$O/$run" still "${l%,}" & ps+=($!); }; done; local r=0; for p in "${ps[@]}"; do wait "$p" || r=1; done
  montage "$O/$run"/still/*.jpg -tile 8x -geometry 240x427+3+3 -background '#444' -quality 82 "$O/sheet.jpg"; echo "一覧: $O/sheet.jpg"; return $r; }
 video(){ local n k ps=() r=0; n=$(python3 -c "print(round($(dur)*30))"); : > "$O/list"; for k in 0 1 2 3; do echo "file part$k.mp4" >> "$O/list"; [[ "${PARTS:-0123}" == *$k* ]] || continue; node "$S/engine/render.mjs" "$ep" "$O" video $((n*k/4)) $((n*(k+1)/4)) $k & ps+=($!); done; for p in "${ps[@]}"; do wait "$p" || r=1; done; [ $r = 0 ] || { echo "書き出し失敗"; return 1; }
- ffmpeg -nostdin -y -v error -f concat -i "$O/list" -i "$O/mix.wav" -map 0:v -map 1:a -af "volume=6.3dB,$A" -c:v copy -c:a aac -b:a 160k -t "$(dur)" -movflags +faststart -metadata comment="VOICEVOX:青山龍星" "$O/$ep.mp4"
+ ffmpeg -nostdin -y -v error -f concat -i "$O/list" -i "$O/mix.wav" -map 0:v -map 1:a -af "volume=${GAIN:-6.3}dB,$A" -c:v copy -c:a aac -b:a 160k -t "$(dur)" -movflags +faststart -metadata comment="VOICEVOX:青山龍星" "$O/$ep.mp4"
  [ -z "${NOVOICE:-}" ] || ffmpeg -nostdin -y -v error -i "$O/$ep.mp4" -i "$O/bed.wav" -map 0:v -map 1:a -af "volume=3dB,$A" -c:v copy -c:a aac -b:a 160k -t "$(dur)" -movflags +faststart "$O/$ep-声なし.mp4"; check; }
 check(){ python3 - "$O/$ep.mp4" "$(dur)" "$D/post.json" <<'P'
 import subprocess as s,sys,json,re,os

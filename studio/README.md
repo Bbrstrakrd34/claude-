@@ -7,6 +7,7 @@
 - `new` 話のフォルダを作る / `voice [--kana]` 声と字幕の時刻 / `sound` BGMと効果音
 - `stills [秒,秒]` 確認用の一覧画像 `out/<話>/sheet.jpg` / `video` 書き出しと自動検査 / `check` 検査だけ
 - `PARTS=3 studio/studio.sh video <話>` 4等分のうち3番(0〜3)だけ書き出し直す。長さと、ほかの部分の絵を変えていないときだけ使う
+- `GAIN=8.3 PARTS=- studio/studio.sh video <話>` 絵はそのまま、音量だけ変えて(元は6.3)つなぎ直す
 - `NOVOICE=1 studio/studio.sh video <話>` 自分の声を入れる用も作る
 
 ## 台本 script.txt
