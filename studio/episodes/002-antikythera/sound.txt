@@ -1,0 +1,76 @@
+曲 0 .8 @b.1 .8 @c .4 @d .75 @e .6 @e2 .1 @e2+.4 .8 @g .8 @g2-.1 .25 @g2.1 .55 @h .85 @k-.1 .85 @k .4 @k.1 .7 @l .5 @l.1 .2 @m .4 @m.end .3 66 0
+拍 0 @c
+拍 @d @e
+拍 @f @g2
+拍 @h @k
+旋律 @h @k
+旋律 @k.1 @l.1
+雑音 0 .03 @hook.end .025 @b+.2 .008 @d-.1 .01 @d .06 @d.1+.5 .035 @d.2 .025 @f .02 @f+.2 .008 @m-.1 .01 @m .035 65.5 .035 66 0
+風 0 .05 @hook.end .02 @d-.1 .02 @d .12 @d.1 .09 @d.2 .05 @f .02 @k .06 @k.1 .02 @m .06 65.6 .06 66 0
+音 boom 0 .62
+音 ping .5 .08 587
+音 ping @hook.1 .1 440
+音 whoosh @hook.end .16
+音 click @b.1+.3 .3
+音 click @b.1+.6 .3
+音 click @b.1+.9 .3
+音 click @b.1+1.2 .3
+音 hit @b.1+1.75 .5
+音 boom @c .45 1.8
+音 boom @d+.55 .6 1.6
+音 rain @d .02 3.5
+音 whoosh @d.1 .16
+音 whoosh @d.2 .16
+音 ping @d.2+.3 .07 880
+音 ping @d.2+.7 .07 988
+音 boom @d.3 .35 1.6
+音 hit @e .3
+音 boom @e2+.35 .62 1.8
+音 rain @e2+.4 .03 1.2
+音 ping @e2+1.1 .12 587
+音 whoosh @f .14
+音 rain @f .035 1.1
+音 pen @f2+.1 .3 .35
+音 pen @f2+.53 .3 .35
+音 pen @f2+.97 .3 .35
+音 pen @f2+1.4 .3 .35
+音 pen @f2+1.84 .3 .35
+音 hit @g .3
+音 pen @g+.95 .4 .3
+音 pen @g+1.2 .4 .3
+音 hit @g+1.2 .45
+音 whoosh @g2 .14
+音 boom @g2.1 .35 1.6
+音 boom @h .5 1.6
+音 click @h.1+.1 .4
+音 click @h.1+.45 .4
+音 click @h.1+.8 .4
+音 click @h.1+1.15 .4
+音 click @h.1+1.5 .4
+音 boom @h.2+1.5 .6 1.8
+音 whoosh @i .14
+音 click @i+.5 .25
+音 click @i+.9 .25
+音 click @i+1.2 .25
+音 click @i+1.5 .25
+音 click @i+1.8 .25
+音 click @i+2.2 .25
+音 hit @i+2.6 .5
+音 whoosh @i.1 .16
+音 click @j+.5 .4
+音 click @j+1 .4
+音 click @j+1.4 .4
+音 click @j+2 .4
+音 hit @j.1 .45
+音 whoosh @k .12
+音 ping @k+.4 .08 587
+音 pen @k.1+.5 .22 .4
+音 pen @k.1+1.1 .22 .4
+音 pen @k.1+1.7 .22 .4
+音 whoosh @l .12
+音 boom @l.1 .4 1.4
+音 boom @m .3 2.4
+音 click @m+.8 .3
+音 click @m+1.6 .28
+音 click @m+2.5 .26
+音 click @m.end .45
