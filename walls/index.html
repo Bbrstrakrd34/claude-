@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>四面カベ</title>
+<meta name="claude:search" content="スマホで遊ぶ一人称視点の3D頭脳戦ゲーム。光る5×5マスの床に立ち、毎ターン「進む」か「壁を立てる」を選んで、コンピューターの3人を四方の壁に閉じ込める。白い床と色つきの大きな壁のスタジオ。壁ゲーム、閉じ込めサバイバル、first-person wall trapping strategy game。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap">
+<style>
+:root{color-scheme:dark;--g:#22b866;--ink:#17141c;--paper:#fff;--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1d1524;color:#fff;font:16px/1.5 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+[hidden]{display:none!important}
+#c{position:fixed;inset:0;touch-action:none}#c canvas{display:block}
+button{font:inherit;font-weight:800;color:var(--ink);background:#fff;border:0;border-radius:14px;min-height:48px;padding:8px 12px;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(2px)}button:disabled{opacity:.38}
+button:focus-visible{outline:3px solid #ffd21f;outline-offset:2px}
+.go{background:var(--g);color:#06210f}
+h1,h2{font-family:"Dela Gothic One",-apple-system,"Hiragino Sans",sans-serif;font-weight:400;line-height:1.1;margin:0}
+
+/* 上の表示 */
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(10px + var(--top)) 12px 0;pointer-events:none;max-width:620px;margin:auto}
+#chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#chips div{background:var(--p);color:#fff;border-radius:10px;padding:4px 2px;text-align:center;font-weight:800;font-size:14px;border:3px solid transparent}
+#chips .now{border-color:#fff}#chips .dead{background:#4a434f;color:#b9b1bf;text-decoration:line-through}
+#info{display:flex;gap:10px;align-items:flex-start;margin-top:8px}
+#near{width:62px;height:62px;flex:none;background:rgba(23,20,28,.78);border-radius:12px}
+#log{flex:1;background:rgba(23,20,28,.78);border-radius:12px;padding:8px 12px;min-height:62px;font-size:15px;font-weight:700;line-height:1.45;display:flex;align-items:center}
+#mute{pointer-events:auto;width:48px;padding:0;background:rgba(23,20,28,.78);color:#fff;font-size:13px}
+
+/* 下の操作 */
+#pad{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:auto;padding:0 12px calc(12px + var(--bot))}
+#time{height:6px;border-radius:3px;background:rgba(23,20,28,.82);margin-bottom:10px;overflow:hidden}#time i{display:block;height:100%;width:100%;background:#ffd21f}
+#where{width:max-content;margin:0 auto 8px;padding:3px 14px;border-radius:99px;background:rgba(23,20,28,.82);font-weight:800;font-size:15px}
+.row{display:grid;gap:8px;margin-top:8px}
+.r3{grid-template-columns:64px minmax(0,1fr) 64px}.r2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.r3 button{min-height:60px;font-size:18px}.r3 svg{width:28px;height:28px;display:block;margin:auto}
+#bWall{background:#ffd21f}.r2 button{font-size:15px}
+#talk{display:block;margin:0 auto 10px;background:var(--ink);color:#fff;border:2px solid #fff;white-space:nowrap}
+
+/* タブレット */
+#tab{position:fixed;left:0;right:0;bottom:0;max-width:440px;margin:auto;background:#2b2632;border-radius:26px 26px 0 0;padding:12px 16px calc(12px + var(--bot));box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+#tab p{margin:0 0 4px;font-weight:800;text-align:center;font-size:15px;min-height:23px}
+#map{display:block;width:100%;max-width:min(330px,43vh);margin:auto;touch-action:none}
+#note{font-size:13px!important;font-weight:600!important;color:#cfc7d6}
+
+.r2:has(#bOk[hidden]){grid-template-columns:minmax(0,1fr)}
+
+/* 全画面のカード */
+.full{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:calc(20px + var(--top)) 18px calc(18px + var(--bot))}
+.full>div{width:100%;max-width:440px}
+#title{background:linear-gradient(transparent 25%,rgba(29,21,36,.94) 62%)}
+#title h1{font-size:clamp(58px,19vw,84px);letter-spacing:-.02em;position:absolute;left:0;right:0;top:calc(64px + var(--top));text-align:center;text-shadow:0 5px 0 #17141c}
+#title ul{margin:0 0 12px;padding-left:1.2em;font-size:15px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;border:0;padding:0;margin:0 0 8px}
+.seg label{position:relative;display:grid;place-items:center;min-height:46px;border-radius:12px;background:#463d50;font-weight:800;font-size:15px;cursor:pointer}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg label:has(:checked){background:#fff;color:var(--ink)}.seg label:has(:focus-visible){outline:3px solid #ffd21f}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#start,#again{width:100%;min-height:60px;font-size:20px}
+.fine{font-size:13px;color:#cfc7d6;margin:10px 0 0;text-align:center}
+#end{background:rgba(29,21,36,.9);justify-content:center;text-align:center}
+#end h2{font-size:54px}#end svg{width:100%;max-width:min(320px,42vh);margin:10px auto;display:block}
+#quiz{background:rgba(29,21,36,.82);justify-content:center}#quiz h2{font-family:inherit;font-weight:800;font-size:24px;line-height:1.4;margin:10px 0 18px}
+#quiz button{display:block;width:100%;margin-top:10px;min-height:56px}
+#flash{position:fixed;inset:0;background:#e5262e;opacity:0;pointer-events:none}
+#big{position:fixed;left:0;right:0;top:34%;text-align:center;font-size:40px;pointer-events:none;opacity:0;transition:opacity .2s;text-shadow:0 4px 0 #17141c}
+@media(max-height:700px){#title h1{top:calc(30px + var(--top));font-size:52px}#title ul{font-size:14px}}
+</style>
+</head>
+<body>
+<div id="c"></div>
+<div id="flash"></div>
+<div id="hud" hidden>
+  <div id="chips"></div>
+  <div id="info"><svg id="near" viewBox="-31 -31 62 62" role="img" aria-label="自分のまわりの壁"></svg><div id="log" aria-live="polite"></div><button id="mute">音あり</button></div>
+</div>
+<h2 id="big"></h2>
+<div id="pad" hidden>
+  <button id="talk" hidden></button>
+  <div id="where"></div>
+  <div id="time"><i></i></div>
+  <div class="row r3">
+    <button id="bL" aria-label="左を向く"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 4 9l5 5M4 9h9a6 6 0 0 1 6 6v5"/></svg></button>
+    <button id="bGo" class="go">進む</button>
+    <button id="bR" aria-label="右を向く"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4 5 5-5 5M20 9h-9a6 6 0 0 0-6 6v5"/></svg></button>
+  </div>
+  <div class="row"><button id="bWall">壁を立てる</button></div>
+  <div class="row r2"><button id="bTel">電話で助言</button><button id="bQuiz">クイズで2回行動</button></div>
+</div>
+<div id="tab" hidden>
+  <p id="tabMsg"></p>
+  <svg id="map" viewBox="-0.42 -0.42 5.62 5.62"></svg>
+  <p id="note"></p>
+  <div class="row r2"><button id="bClose">閉じる</button><button id="bOk" class="go">ここに立てる</button></div>
+</div>
+<div id="quiz" class="full" hidden><div><div id="qTime"></div><h2 id="qText"></h2><div id="qBtns"></div></div></div>
+<div id="title" class="full">
+  <h1>四面カベ</h1>
+  <div>
+    <ul>
+      <li>1ターンに1回、「進む」か「壁を立てる」</li>
+      <li>壁は60か所のどこにでも立てられる</li>
+      <li>四方を壁でふさがれたら脱落。最後の1人が勝ち</li>
+      <li>見えるのは自分の目に入るものだけ</li>
+    </ul>
+    <fieldset class="seg" aria-label="相手の強さ">
+      <label><input type="radio" name="lv" id="lv0" value="0">やさしい</label>
+      <label><input type="radio" name="lv" id="lv1" value="1" checked>ふつう</label>
+      <label><input type="radio" name="lv" id="lv2" value="2">つよい</label>
+    </fieldset>
+    <fieldset class="seg two" aria-label="見た壁のメモ">
+      <label><input type="radio" name="memo" id="memo1" value="1" checked>見た壁をメモ</label>
+      <label><input type="radio" name="memo" id="memo0" value="0">記憶だけで勝負</label>
+    </fieldset>
+    <button id="start" class="go">フィールドに入る</button>
+    <p class="fine" id="best"></p>
+  </div>
+</div>
+<div id="end" class="full" hidden><div><h2 id="eH"></h2><p id="eP"></p><svg id="eMap" viewBox="-0.42 -0.42 5.62 5.62"></svg><p class="fine" id="eNote">本当の盤面（壁の色は立てた人）</p><p></p><button id="again" class="go">もう一度</button></div></div>
+
+<script src="three.min.js"></script>
+<script src="logic.js"></script>
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id), L = Logic, S = 3, H = 2.5;
+const P = [{ n: 'あなた', col: '#22a65c' }, { n: 'アオ', col: '#1f6fe5' }, { n: 'キイ', col: '#e0a200' }, { n: 'アカ', col: '#e0343c' }];
+const LINES = {
+  yes: ['いいよ。先にほかをつぶそう。', '乗った！ でも最後は敵だからね。', 'よし、組もう。背中は任せた。'],
+  no: ['悪いけど、ひとりで勝つ。', 'その手には乗らないよ。', 'さっきから怪しいんだよなあ。'],
+};
+const QUIZ = [ // [問題, 正解, はずれ, はずれ]
+  ['日本でいちばん面積が大きい湖は？', '琵琶湖', '霞ヶ浦', 'サロマ湖'], ['正六面体の辺は何本？', '12本', '8本', '6本'],
+  ['5×5マスを区切る線の数は、外周も入れて60。では外周だけなら？', '20', '16', '25'], ['1から10までを全部足すと？', '55', '50', '45'],
+  ['「たけやぶやけた」のように、逆から読んでも同じ文を何という？', '回文', '倒置', '対句'], ['オセロ（リバーシ）の盤は何マス？', '64マス', '81マス', '100マス'],
+  ['将棋で、成ると「と金」になる駒は？', '歩', '香車', '桂馬'], ['太陽系でいちばん大きい惑星は？', '木星', '土星', '海王星'],
+  ['水の化学式は？', 'H₂O', 'CO₂', 'NaCl'], ['2、3、5、7、11。次に来る数は？', '13', '12', '15'],
+  ['時計が3時ちょうど。長針と短針の角度は？', '90度', '60度', '120度'], ['日本の都道府県は全部でいくつ？', '47', '45', '50'],
+  ['チェスで、前後左右と斜めに何マスでも動ける駒は？', 'クイーン', 'ルーク', 'ビショップ'], ['100から7を引くのを3回くり返すと？', '79', '81', '86'],
+  ['光の三原色は、赤・緑とあと1つは？', '青', '黄', '白'], ['1、1、2、3、5、8。次に来る数は？', '13', '11', '12'],
+];
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------------------------------------------------------------- 音
+let ac = null, mute = false;
+function audioOn() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} }
+function out(pan, vol) {
+  const g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : null;
+  g.gain.value = vol; if (p) { p.pan.value = pan; g.connect(p); p.connect(ac.destination); } else g.connect(ac.destination);
+  return g;
+}
+function tone(f, t = .12, vol = .15, pan = 0, type = 'triangle', to = f, at = 0) {
+  if (!ac || mute) return;
+  const o = ac.createOscillator(), g = out(pan, vol), t0 = ac.currentTime + at;
+  o.type = type; o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(to, t0 + t);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + t); o.connect(g); o.start(t0); o.stop(t0 + t);
+}
+let noiseBuf = null;
+function noise(t, vol, pan, freq, at = 0) {
+  if (!ac || mute) return;
+  if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = out(pan, vol), t0 = ac.currentTime + at;
+  s.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + t);
+  s.connect(f); f.connect(g); s.start(t0); s.stop(t0 + t);
+}
+// (x,y) が自分から見てどっちか
+function bearing(x, y) {
+  const me = G.players[0], dx = x - me.c - .5, dy = y - me.r - .5, dist = Math.hypot(dx, dy), a = Math.atan2(dx, -dy) + yaw;
+  const k = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
+  return { pan: Math.sin(a) * .9, vol: Math.max(.12, .75 - dist * .13), dist, word: ['前', '右ななめ前', '右', '右うしろ', 'うしろ', '左うしろ', '左', '左ななめ前'][k] };
+}
+const wallSound = b => { noise(.75, b.vol, b.pan, 260); tone(58, .8, b.vol * .7, b.pan, 'sawtooth', 95); noise(.12, b.vol, b.pan, 1400, .62); };
+const stepSound = b => [0, .2, .4].forEach(t => noise(.09, b.vol * .6, b.pan, 700, t));
+
+// ---------------------------------------------------------------- 3D の舞台
+const R = new THREE.WebGLRenderer({ antialias: true });
+R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); $('c').appendChild(R.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#1d1524'); scene.fog = new THREE.Fog('#1d1524', 22, 52);
+const cam = new THREE.PerspectiveCamera(80, 1, .05, 90); cam.rotation.order = 'YXZ';
+scene.add(new THREE.HemisphereLight('#ffffff', '#d8ccd8', .78));
+const sun = new THREE.DirectionalLight('#fff2dc', .42); sun.position.set(4, 12, 7); scene.add(sun);
+const W = v => (v - 2.5) * S; // 盤の座標 → 3Dの座標
+function tex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
+const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+
+const lineMat = new THREE.MeshBasicMaterial({ color: '#ffffff' }); // 床の光る線。手番の人の色になる
+{ const b = box(S * 5 + .5, .1, S * 5 + .5, lineMat); b.position.y = -.1; scene.add(b); }
+const tiles = [];
+for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+  const t = tex(256, 256, (g, w) => {
+    const q = g.createRadialGradient(128, 128, 20, 128, 128, 190); q.addColorStop(0, '#ffffff'); q.addColorStop(1, '#ddd6e2');
+    g.fillStyle = q; g.fillRect(0, 0, w, w); g.strokeStyle = '#b9afc2'; g.lineWidth = 3; g.strokeRect(14, 14, 228, 228);
+    g.fillStyle = '#8b8096'; g.font = '900 74px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(L.cellName(c, r), 128, 134);
+  });
+  const m = box(S - .2, .12, S - .2, new THREE.MeshBasicMaterial({ map: t })); m.position.set(W(c + .5), -.06, W(r + .5)); scene.add(m); tiles.push(m);
+}
+let ring; // 頭上の看板。タイトル画面では題字と重なるので隠す
+{ // スタジオ：床、客席、照明
+  const f = new THREE.Mesh(new THREE.CircleGeometry(40, 40), new THREE.MeshLambertMaterial({ color: '#4b3358' })); f.rotation.x = -Math.PI / 2; f.position.y = -.5; scene.add(f);
+  const base = box(S * 5 + 1.6, .4, S * 5 + 1.6, new THREE.MeshLambertMaterial({ color: '#2b2130' })); base.position.y = -.35; scene.add(base);
+  const seat = tex(2048, 512, (g, w, h) => {
+    const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#1d1524'); q.addColorStop(.35, '#4a2350'); q.addColorStop(.7, '#7d2f58'); q.addColorStop(1, '#3a2140'); g.fillStyle = q; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 24; i++) { g.fillStyle = i % 2 ? 'rgba(255,190,120,.10)' : 'rgba(255,255,255,.05)'; g.fillRect(i * w / 24 + 8, 0, w / 24 - 16, h * .55); }
+    for (let row = 0; row < 5; row++) for (let i = 0; i < 74; i++) {
+      const x = (i + (row % 2) * .5) * w / 74, y = 300 + row * 42, k = 30 + row * 9;
+      g.fillStyle = `rgb(${k + 26},${k},${k + 24})`; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.beginPath(); g.ellipse(x, y + 27, 14, 18, 0, 0, 7); g.fill();
+      if ((i * 7 + row * 5) % 11 === 0) { g.fillStyle = ['#ffd21f', '#7ee0a5', '#ff8d8d', '#8fbcff'][(i + row) % 4]; g.fillRect(x + 8, y - 16, 4, 18); }
+    }
+  });
+  const back = new THREE.Mesh(new THREE.CylinderGeometry(23, 23, 13, 48, 1, true), new THREE.MeshBasicMaterial({ map: seat, side: THREE.BackSide, fog: false })); back.position.y = 5.6; scene.add(back);
+  const sign = tex(2048, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#17141c'; g.font = '900 84px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 4; i++) g.fillText('四面カベ', w / 8 + i * w / 4, h / 2 + 4); });
+  sign.wrapS = THREE.RepeatWrapping;
+  // 内側から読めるように左右を反転させる
+  const s2 = sign.clone(); s2.repeat.x = -1; s2.needsUpdate = true;
+  ring = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 1.5, 48, 1, true), new THREE.MeshBasicMaterial({ map: s2, side: THREE.BackSide, fog: false })); ring.position.y = 8.6; ring.rotation.y = Math.PI / 4; ring.visible = false; scene.add(ring);
+
+  const beam = new THREE.MeshBasicMaterial({ color: '#ffe9c4', transparent: true, opacity: .045, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false });
+  const lamp = new THREE.MeshBasicMaterial({ color: '#fff6e0', fog: false });
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2, x = Math.sin(a) * 9.5, z = Math.cos(a) * 9.5;
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(.28, .34, .3, 14), lamp); l.position.set(x, 7.4, z); scene.add(l);
+    const k = new THREE.Mesh(new THREE.CylinderGeometry(.3, 1.7, 7.4, 18, 1, true), beam); k.position.set(x, 3.7, z); scene.add(k);
+  }
+}
+// 壁
+const wallMat = [...P.map(p => p.col), '#8a8392'].map(col => {
+  const t = tex(256, 256, (g, w, h) => {
+    g.fillStyle = col; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 7; g.strokeRect(14, 14, w - 28, h - 28);
+    g.strokeStyle = 'rgba(0,0,0,.16)'; g.lineWidth = 16; for (const k of [42, 70, 98]) g.strokeRect(k, k, w - k * 2, h - k * 2);
+  });
+  return new THREE.MeshLambertMaterial({ map: t, emissive: col, emissiveIntensity: .16 });
+});
+const wallGeo = new THREE.BoxGeometry(S - .08, H, .14), capGeo = new THREE.BoxGeometry(S - .08, .07, .16), capMat = new THREE.MeshBasicMaterial({ color: '#fff' });
+let wallMesh = new Map();
+function addWallMesh(e, by) {
+  const [ax, ay, bx, by2] = L.ends(e), g = new THREE.Group(), cap = new THREE.Mesh(capGeo, capMat);
+  g.add(new THREE.Mesh(wallGeo, wallMat[by < 0 ? 4 : by]), cap); cap.position.y = H / 2 + .03;
+  g.position.set(W((ax + bx) / 2), -H / 2 - .2, W((ay + by2) / 2)); if (e >= 30) g.rotation.y = Math.PI / 2;
+  scene.add(g); wallMesh.set(e, g);
+  return anim(calm ? 200 : 700, k => { g.position.y = -H / 2 - .2 + (H + .2) * (1 - (1 - k) ** 3); });
+}
+// 人
+function person(i) {
+  const g = new THREE.Group(), suit = new THREE.MeshLambertMaterial({ color: P[i].col, emissive: P[i].col, emissiveIntensity: .12 });
+  const skin = new THREE.MeshLambertMaterial({ color: '#f2c39c' }), dark = new THREE.MeshLambertMaterial({ color: ['#2a1c18', '#23212b', '#6b3a1e', '#2a1c18'][i] }), black = new THREE.MeshBasicMaterial({ color: '#17141c' }), white = new THREE.MeshLambertMaterial({ color: '#fff' });
+  const put = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); g.add(m); return m; };
+  const ball = new THREE.SphereGeometry(1, 20, 14);
+  const legs = [-1, 1].map(s => { const l = new THREE.Group(); l.position.set(s * .13, .78, 0); const a = new THREE.Mesh(new THREE.CylinderGeometry(.105, .085, .74, 12), dark); a.position.y = -.36; const sh = new THREE.Mesh(ball, white); sh.scale.set(.11, .07, .18); sh.position.set(0, -.72, .05); l.add(a, sh); g.add(l); return l; });
+  put(new THREE.CylinderGeometry(.21, .25, .62, 18), suit, 0, 1.05, 0, 1, 1, .78); put(ball, suit, 0, 1.35, 0, .23, .1, .18);
+  const arms = [-1, 1].map(s => { const l = new THREE.Group(); l.position.set(s * .27, 1.34, 0); const a = new THREE.Mesh(new THREE.CylinderGeometry(.07, .06, .46, 10), suit); a.position.y = -.2; const h = new THREE.Mesh(ball, skin); h.scale.setScalar(.07); h.position.y = -.47; l.add(a, h); l.rotation.set(-1.0, 0, -s * .18); g.add(l); return l; });
+  const pad = put(new THREE.BoxGeometry(.4, .28, .03), dark, 0, 1.12, .42); pad.rotation.x = -.7;
+  put(ball, white, 0, 1.44, 0, .1, .07, .1); put(ball, skin, 0, 1.66, 0, .185, .21, .19);
+  put(ball, dark, 0, 1.73, -.035, .205, .19, .2);
+  if (i === 1) put(new THREE.BoxGeometry(.34, .09, .1), dark, 0, 1.79, .13);
+  if (i === 2) { put(ball, dark, 0, 1.97, -.03, .1, .1, .1); put(ball, dark, -.18, 1.6, -.03, .06, .19, .09); put(ball, dark, .18, 1.6, -.03, .06, .19, .09); }
+  if (i === 3) { put(new THREE.CylinderGeometry(.21, .215, .14, 20), suit, 0, 1.83, 0); put(new THREE.BoxGeometry(.28, .025, .2), suit, 0, 1.78, .24); }
+  for (const s of [-1, 1]) { put(ball, black, s * .068, 1.665, .178, .02, .029, .012); if (i === 1) { const t = put(new THREE.TorusGeometry(.05, .009, 6, 18), black, s * .068, 1.665, .195); t.renderOrder = 1; } }
+  const mo = put(new THREE.TorusGeometry(.04, .009, 6, 12, Math.PI), black, 0, 1.6, .183); mo.rotation.z = Math.PI;
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(.42, 24), new THREE.MeshBasicMaterial({ color: '#2b2130', transparent: true, opacity: .28 })); sh.rotation.x = -Math.PI / 2; sh.position.y = .012; g.add(sh);
+  g.userData = { legs, arms, walk: 0 }; scene.add(g); return g;
+}
+const body = P.map((_, i) => person(i));
+
+// ---------------------------------------------------------------- 動きの土台
+const anims = new Set();
+const anim = (ms, f) => new Promise(ok => anims.add({ t: 0, ms, f, ok }));
+const wait = ms => anim(ms, () => {});
+let G = L.create(1), run = 0, yaw = 0, yawTo = 0, dir = 0, camC = [.5, 4.5], drop = 0, shake = 0, mode = 'title', drag = null;
+let known = new Set(), view = new Set(), ghosts = {}, memo = true;
+const has = e => G.walls.has(e);
+
+function resize() {
+  const w = innerWidth, h = innerHeight; R.setSize(w, h); cam.aspect = w / h;
+  cam.fov = w < h ? 82 : 62; cam.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+function eye() { // カメラは、向いている方の逆へ少し下がった位置（自分のマスの中）
+  return [camC[0] + Math.sin(yaw) * .36, camC[1] + Math.cos(yaw) * .36];
+}
+const v3 = new THREE.Vector3();
+function onScreen(x, y, h = 1.2) { v3.set(W(x), h, W(y)).project(cam); return v3.z < 1 && Math.abs(v3.x) < 1 && Math.abs(v3.y) < 1; }
+const seen = q => { // 相手がいま画面に見えているか
+  const [x, y] = eye(), p = L.seeCell([...G.walls.keys()], x, y, q.c, q.r); return !!p && onScreen(p[0], p[1], 1.4);
+};
+function perceive() {
+  const list = [...G.walls.keys()], [x, y] = eye(), me = G.players[0], n0 = known.size;
+  view = new Set([0, 1, 2, 3].map(d => L.edgeOf(me.c, me.r, d)).filter(has));
+  for (const e of list) if (!view.has(e) && L.seeEdge(list, x, y, e, (a, b) => onScreen(a, b))) view.add(e);
+  view.forEach(e => known.add(e));
+  let ch = n0 !== known.size, t = null;
+  for (const q of G.players.slice(1)) {
+    if (!q.alive) { delete ghosts[q.id]; continue; }
+    const now = seen(q), o = ghosts[q.id];
+    if (now) { ghosts[q.id] = { c: q.c, r: q.r, t: G.turn, now }; if (!t && onScreen(q.c + .5, q.r + .5, 1.4) && Math.abs(v3.x) < .6) t = q; }
+    else if (o) { if (o.now) ch = true; o.now = false; }
+  }
+  // 話しかける相手
+  const can = mode === 'human' && G.ally < 0 && t && !t.asked && $('tab').hidden && G.players.filter(p => p.alive).length > 2;
+  $('talk').hidden = !can; if (can) { $('talk').textContent = P[t.id].n + 'に同盟を申し込む'; $('talk').dataset.id = t.id; }
+  if (!$('tab').hidden && (ch || drawTick++ % 6 === 0) && !full) drawTab();
+}
+let drawTick = 0, last = performance.now(), pTick = 0, left = 0, paused = false;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(60, now - last); last = now;
+  for (const a of [...anims]) { a.t += dt; const k = Math.min(1, a.t / a.ms); a.f(k); if (k >= 1) { anims.delete(a); a.ok(); } }
+  if (mode === 'title') { yaw = -.0001 * (calm ? 0 : now) % (Math.PI * 2); cam.position.set(Math.sin(yaw) * 11.5, 4.6, Math.cos(yaw) * 11.5); cam.rotation.set(-.33, yaw, 0); }
+  else {
+    if (!drag) yaw += (yawTo - yaw) * (1 - Math.exp(-dt / 75));
+    const [x, y] = eye(), s = shake * .05; shake = Math.max(0, shake - dt / 500);
+    // タブレットを見ている間は、少し下を向いて画面の上半分に盤が来るようにする
+    const tilt = $('tab').hidden ? -.13 : -.42;
+    camTilt += (tilt - camTilt) * (1 - Math.exp(-dt / 100));
+    cam.position.set(W(x) + (Math.random() - .5) * s, 1.62 - drop + bob + (Math.random() - .5) * s, W(y)); cam.rotation.set(camTilt, yaw, 0);
+  }
+  body.forEach((b, i) => { const u = b.userData, k = u.walk ? Math.sin(now / 70) * .6 : 0; u.legs[0].rotation.x = k; u.legs[1].rotation.x = -k; b.children[2].scale.y = 1 + Math.sin(now / 500 + i * 2) * .012; });
+  cam.updateMatrixWorld();
+  if (mode !== 'title' && (pTick += dt) > 90) { pTick = 0; perceive(); }
+  if (mode === 'human' && !paused) {
+    left -= dt; $('time').firstElementChild.style.width = Math.max(0, left / 300) + '%';
+    if (left < 5000 && Math.ceil(left / 1000) !== beep) { beep = Math.ceil(left / 1000); tone(880, .07, .1); }
+    if (left <= 0) act({ type: 'pass' });
+  }
+  R.render(scene, cam);
+}
+let camTilt = -.13, bob = 0, beep = 0;
+
+// ---------------------------------------------------------------- 表示
+const say = t => { $('log').textContent = t; };
+async function big(t, ms = 900) { $('big').textContent = t; $('big').style.opacity = 1; await wait(ms); $('big').style.opacity = 0; }
+function chips(now) {
+  $('chips').innerHTML = P.map((p, i) => `<div style="--p:${p.col}" class="${G.players[i].alive ? '' : 'dead'} ${i === now ? 'now' : ''}">${p.n}${G.ally === i ? '★' : ''}</div>`).join('');
+  lineMat.color.set(now >= 0 ? P[now].col : '#ffffff');
+}
+function hud() {
+  const me = G.players[0], w = [0, 1, 2, 3].map(k => has(L.edgeOf(me.c, me.r, (dir + k) % 4))), n = w.filter(Boolean).length;
+  $('near').innerHTML = `<path d="M0-9 7 8 0 4-7 8Z" fill="${n > 2 ? '#ff5a60' : '#fff'}"/>` + w.map((on, k) => `<path d="M-18-22H18" transform="rotate(${k * 90})" stroke="${on ? (n > 2 ? '#ff5a60' : '#fff') : '#665d70'}" stroke-width="${on ? 7 : 2}" ${on ? '' : 'stroke-dasharray="4 4"'} stroke-linecap="round"/>`).join('');
+  $('where').textContent = `${L.cellName(me.c, me.r)}・${'北東南西'[dir]}向き　${G.turn + 1}巡目`;
+  const my = mode === 'human', c = me.c + L.DC[dir], r = me.r + L.DR[dir], ok = L.canMove(G, me, dir);
+  $('bGo').textContent = has(L.edgeOf(me.c, me.r, dir)) ? '前は壁' : !L.inside(c, r) ? '前は場外' : !ok ? '前に人がいる' : `${L.cellName(c, r)}へ進む`;
+  $('bGo').disabled = !my || !ok; $('bWall').textContent = my ? '壁を立てる' : 'タブレットを見る';
+  $('bTel').disabled = !my || used.tel; $('bQuiz').disabled = !my || used.quiz; $('time').style.visibility = my ? '' : 'hidden';
+}
+let used = {}, pick = -1, full = false;
+function board(edges, people, sel) {
+  let s = '';
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) s += `<rect x="${c + .04}" y="${r + .04}" width=".92" height=".92" rx=".08" fill="#f3eff6"/>`;
+  for (let i = 0; i < 5; i++) s += `<text x="${i + .5}" y="-.14" font-size=".26" font-weight="700" fill="#cfc7d6" text-anchor="middle">${'ABCDE'[i]}</text><text x="-.22" y="${i + .6}" font-size=".26" font-weight="700" fill="#cfc7d6" text-anchor="middle">${i + 1}</text>`;
+  s += people.map(p => p.id === 0
+    ? `<path d="M0-.3.23.27 0 .13-.23.27Z" transform="translate(${p.c + .5} ${p.r + .5}) rotate(${dir * 90})" fill="${P[0].col}"/>`
+    : `<g opacity="${p.now ? 1 : .45}"><circle cx="${p.c + .5}" cy="${p.r + .5}" r=".29" fill="${P[p.id].col}"/><text x="${p.c + .5}" y="${p.r + .59}" font-size=".25" font-weight="800" fill="#fff" text-anchor="middle">${p.now ? P[p.id].n : p.ago + '前'}</text></g>`).join('');
+  const line = (e, col, w, x = '') => { const [a, b, c, d] = L.ends(e); return `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" ${x}/>`; };
+  s += edges.map(e => line(e, '#17141c', .17) + line(e, G.walls.get(e) >= 0 ? P[G.walls.get(e)].col : '#8a8392', .1)).join('');
+  if (sel >= 0) s += line(sel, '#17141c', .26) + line(sel, '#ffd21f', .18);
+  return s;
+}
+const everyone = () => G.players.filter(p => p.alive).map(p => ({ id: p.id, c: p.c, r: p.r, now: true }));
+function drawTab() {
+  const me = G.players[0];
+  const ppl = full ? everyone() : [...Object.entries(ghosts).filter(([, g]) => g.now || memo).map(([id, g]) => ({ id: +id, c: g.c, r: g.r, now: g.now, ago: G.turn - g.t })), { id: 0, c: me.c, r: me.r }];
+  $('map').innerHTML = board(full ? [...G.walls.keys()] : [...(memo ? known : view)], ppl, pick);
+}
+function openTab() {
+  $('tab').hidden = false; $('pad').hidden = true; pick = -1; $('bOk').hidden = mode !== 'human'; $('bOk').disabled = true;
+  $('tabMsg').textContent = mode === 'human' ? 'マスの境目をタップ' : 'いまは見るだけ';
+  $('note').textContent = memo ? 'うすい丸は最後に見た場所（何巡前か）' : '見えているものだけ映る';
+  drawTab();
+}
+function closeTab() { $('tab').hidden = true; $('pad').hidden = mode === 'title'; pick = -1; }
+$('map').addEventListener('pointerdown', ev => {
+  if (mode !== 'human' || full) return;
+  const b = $('map').getBoundingClientRect(), x = (ev.clientX - b.left) / b.width * 5.62 - .42, y = (ev.clientY - b.top) / b.height * 5.62 - .42;
+  let best = 9; for (let e = 0; e < 60; e++) { const [ax, ay, bx, by] = L.ends(e), d = Math.hypot(x - (ax + bx) / 2, y - (ay + by) / 2); if (d < best) { best = d; pick = e; } }
+  const shown = (memo ? known : view).has(pick), me = G.players[0], mine = [0, 1, 2, 3].some(d => L.edgeOf(me.c, me.r, d) === pick), n = L.around(has, me.c, me.r);
+  $('bOk').disabled = shown; $('tabMsg').textContent = shown ? 'そこには壁がある' : mine ? (n === 3 ? '注意：立てると自分が脱落する' : '注意：自分のマスの壁になる') : 'ここでよければ下のボタン';
+  tone(520, .05, .07); drawTab();
+});
+
+// ---------------------------------------------------------------- 自分の操作
+let answer = null;
+function act(a) { if (mode !== 'human' || !answer) return; const f = answer; answer = null; mode = 'busy'; closeTab(); hud(); f(a); }
+function turn(k) { if (mode === 'title' || mode === 'end') return; dir = (dir + k + 4) % 4; yawTo = Math.round(yawTo / (Math.PI / 2)) * Math.PI / 2 - k * Math.PI / 2; hud(); }
+$('bL').onclick = () => turn(-1); $('bR').onclick = () => turn(1);
+$('bGo').onclick = () => { if (L.canMove(G, G.players[0], dir)) act({ type: 'move', dir }); };
+$('bWall').onclick = openTab;
+$('bClose').onclick = () => { if (full) endCall(); else closeTab(); };
+$('bOk').onclick = () => {
+  if (pick < 0 || mode !== 'human') return;
+  if (has(pick)) { known.add(pick); $('tabMsg').textContent = 'もう壁があった！ 別の場所を選んで'; $('bOk').disabled = true; tone(160, .25, .15, 0, 'square'); pick = -1; drawTab(); return; }
+  act({ type: 'wall', e: pick });
+};
+$('mute').onclick = () => { mute = !mute; $('mute').textContent = mute ? '音なし' : '音あり'; };
+$('talk').onclick = () => {
+  const id = +$('talk').dataset.id, q = G.players[id]; if (mode !== 'human' || q.asked) return;
+  q.asked = true; $('talk').hidden = true; const ok = Math.random() < .65;
+  if (ok) { G.ally = id; tone(660, .12, .15); tone(880, .2, .15, 0, 'triangle', 880, .12); } else tone(200, .2, .12);
+  say(`${P[id].n}「${LINES[ok ? 'yes' : 'no'][id - 1]}」`); chips(0);
+};
+addEventListener('keydown', e => {
+  if (e.target.matches('input') || !$('quiz').hidden) return;
+  if (e.key === 'ArrowLeft') turn(-1); else if (e.key === 'ArrowRight') turn(1); else if (e.key === 'ArrowUp' && $('tab').hidden) $('bGo').click();
+});
+// 画面をなぞって見回す。離すと近い向きにそろう
+const el = $('c');
+el.addEventListener('pointerdown', e => { if (mode === 'title' || mode === 'end') return; drag = { x: e.clientX, y0: yaw }; el.setPointerCapture(e.pointerId); });
+el.addEventListener('pointermove', e => { if (drag) yaw = drag.y0 + (e.clientX - drag.x) * .0062; });
+const drop0 = () => { if (!drag) return; drag = null; const k = Math.round(yaw / (Math.PI / 2)); yawTo = k * Math.PI / 2; dir = ((-k % 4) + 4) % 4; hud(); };
+el.addEventListener('pointerup', drop0); el.addEventListener('pointercancel', drop0);
+
+// 電話：10秒だけ、上から見た本当の盤面と助言
+let callId = 0;
+$('bTel').onclick = async () => {
+  if (mode !== 'human' || used.tel) return;
+  used.tel = true; paused = true; full = true; const id = ++callId, r0 = run; openTab(); $('bOk').hidden = true;
+  const me = G.players[0], a = L.think(G, me, true), n = L.around(has, me.c, me.r);
+  const tip = a.type === 'move' ? `${'北東南西'[a.dir]}の${L.cellName(me.c + L.DC[a.dir], me.r + L.DR[a.dir])}へ動こう！`
+    : (() => { const t = G.players.find(q => q.id && q.alive && [0, 1, 2, 3].some(d => L.edgeOf(q.c, q.r, d) === a.e)); return t ? `${P[t.id].n}は${L.cellName(t.c, t.r)}。いま攻めどき！` : '安全。壁で視界をさえぎろう。'; })();
+  $('tabMsg').textContent = `相棒「壁は${n}枚。${tip}」`; tone(980, .1, .12); tone(980, .1, .12, 0, 'triangle', 980, .16);
+  for (let s = 10; s > 0; s--) { $('note').textContent = `上から見た本当の盤面　あと${s}秒`; await wait(1000); if (id !== callId || r0 !== run) return; }
+  endCall();
+};
+function endCall() { callId++; full = false; paused = false; closeTab(); hud(); }
+
+// クイズ：正解で2回行動、はずれは1回休み
+let quizBag = [];
+$('bQuiz').onclick = async () => {
+  if (mode !== 'human' || used.quiz) return;
+  used.quiz = true; paused = true; hud(); if (!quizBag.length) quizBag = [...QUIZ].sort(() => Math.random() - .5);
+  const q = quizBag.pop(), opt = q.slice(1).sort(() => Math.random() - .5), r0 = run; let done = null;
+  $('qText').textContent = q[0]; $('qBtns').textContent = ''; $('quiz').hidden = false;
+  const got = await new Promise(ok => {
+    done = ok; opt.forEach(o => { const b = document.createElement('button'); b.textContent = o; b.onclick = () => ok(o); $('qBtns').append(b); });
+    (async () => { for (let s = 15; s > 0 && done; s--) { $('qTime').textContent = `正解なら2回行動、はずれなら1回休み　あと${s}秒`; await wait(1000); } if (done) ok(null); })();
+  });
+  done = null; $('quiz').hidden = true; if (r0 !== run) return; paused = false;
+  if (got === q[1]) { bonus = 1; say('正解！ このターンは2回行動できる'); tone(780, .12, .15); tone(1040, .25, .15, 0, 'triangle', 1040, .12); hud(); }
+  else { say(`残念、正解は「${q[1]}」。1回休み`); tone(150, .4, .15, 0, 'square'); act({ type: 'rest' }); }
+};
+let bonus = 0;
+
+// ---------------------------------------------------------------- ゲームの進行
+async function moveTo(p, d) {
+  const c0 = p.c, r0 = p.r, x = c0 + L.DC[d], y = r0 + L.DR[d]; p.c = x; p.r = y; p.back = (d + 2) % 4;
+  if (p.id === 0) {
+    stepSound({ vol: .5, pan: 0 });
+    await anim(620, k => { const e = k * k * (3 - 2 * k); camC = [c0 + .5 + (x - c0) * e, r0 + .5 + (y - r0) * e]; bob = calm ? 0 : Math.abs(Math.sin(k * Math.PI * 3)) * .05; }); bob = 0;
+  } else {
+    const b = body[p.id]; b.userData.walk = 1; b.rotation.y = [Math.PI, Math.PI / 2, 0, -Math.PI / 2][d];
+    await anim(620, k => b.position.set(W(c0 + .5 + (x - c0) * k), 0, W(r0 + .5 + (y - r0) * k))); b.userData.walk = 0;
+  }
+}
+const mid = e => { const [a, b, c, d] = L.ends(e); return [(a + c) / 2, (b + d) / 2]; };
+async function build(e, by) {
+  const [x, y] = mid(e), b = bearing(x, y); G.walls.set(e, by); wallSound(b); if (b.dist < 1.2) { shake = calm ? 0 : 1; try { navigator.vibrate && navigator.vibrate(60); } catch (_) {} }
+  await addWallMesh(e, by);
+}
+// 脱落の処理。勝負がついたら true
+async function check(id) {
+  const outs = L.trapped(G); L.lookAll(G); hud(); if (outs.length) await wait(350);
+  for (const p of outs) {
+    if (run !== id) return true;
+    p.rank = G.players.filter(q => q.alive).length + 1; if (G.ally === p.id) G.ally = -1; chips(-1);
+    if (p.id === 0) continue;
+    say(`${P[p.id].n}が${L.cellName(p.c, p.r)}で閉じ込められて脱落！`); [392, 330, 262].forEach((f, i) => tone(f, .25, .16, 0, 'square', f, i * .2));
+    const b = body[p.id], t = tiles[p.r * 5 + p.c]; big(P[p.id].n + ' 脱落', 1300);
+    await anim(1100, k => { b.position.y = -3 * k * k; t.position.y = -.06 - 3 * k * k; }); b.visible = false; await anim(300, k => { t.position.y = -3.06 + 3 * k; });
+  }
+  const alive = G.players.filter(q => q.alive);
+  if (alive.length === 2) G.ally = -1;
+  if (!G.players[0].alive || alive.length < 2) { await finish(id, alive); return true; }
+  return false;
+}
+async function finish(id, alive) {
+  mode = 'end'; closeTab(); $('pad').hidden = true; $('talk').hidden = true;
+  const me = G.players[0], win = me.alive, rank = win ? 1 : me.rank;
+  if (win) { [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, .18, 0, 'triangle', f, i * .13)); await big('勝ち残り！', 1600); }
+  else {
+    say('四方がふさがった…'); [330, 262, 196, 131].forEach((f, i) => tone(f, .35, .18, 0, 'square', f, i * .25));
+    anim(1800, k => { yaw = yaw + .035; yawTo = yaw; $('flash').style.opacity = Math.sin(k * Math.PI) * .45; });
+    await big('脱落', 1300); await anim(500, k => { drop = 1.5 * k * k; });
+  }
+  if (run !== id) return;
+  const wins = +(store.get('shimen-wins') || 0) + (win ? 1 : 0), games = +(store.get('shimen-games') || 0) + 1; store.set('shimen-wins', wins); store.set('shimen-games', games);
+  $('eH').textContent = win ? '優勝' : alive.length ? `${rank}位` : '相打ち';
+  const by = {}; [0, 1, 2, 3].forEach(d => { const b = G.walls.get(L.edgeOf(me.c, me.r, d)); by[b] = (by[b] || 0) + 1; });
+  $('eP').textContent = win ? `${G.turn + 1}巡を生き残った。通算${games}戦${wins}勝` : `あなたを囲んだ壁：${Object.entries(by).map(([k, n]) => `${k < 0 ? '終盤の壁' : P[k].n} ${n}枚`).join('、')}`;
+  $('eMap').innerHTML = board([...G.walls.keys()], G.players.filter(p => p.alive || p.id === 0).map(p => ({ id: p.id, c: p.c, r: p.r, now: true })), -1);
+  $('hud').hidden = true; $('end').hidden = false;
+}
+async function human(id) {
+  bonus = 0; let n = 1;
+  while (n-- > 0) {
+    mode = 'human'; left = 30000; beep = 0; paused = false; hud();
+    if (!$('tab').hidden) openTab();
+    const a = await new Promise(f => { answer = f; }); if (run !== id) return true;
+    n += bonus; bonus = 0;
+    if (a.type === 'move') { await moveTo(G.players[0], a.dir); say(`${L.cellName(G.players[0].c, G.players[0].r)}に進んだ`); }
+    else if (a.type === 'wall') {
+      const al = G.ally, q = al > 0 && G.players[al], hit = q && [0, 1, 2, 3].some(d => L.edgeOf(q.c, q.r, d) === a.e);
+      known.add(a.e); say('壁を立てた'); await build(a.e, 0);
+      if (hit) { G.ally = -1; chips(0); say(`${P[al].n}「裏切ったな！」 同盟は終わった`); await wait(900); }
+    } else if (a.type === 'pass') say('時間切れ。何もできなかった');
+    if (run !== id || await check(id)) return true;
+    if (n > 0) say('もう1回行動できる');
+  }
+  return false;
+}
+async function rival(p, id) {
+  mode = 'wait'; hud(); say(`${P[p.id].n}が考えている…`); await wait(650 + Math.random() * 700); if (run !== id) return true;
+  if (G.ally === p.id && Math.random() < [0, .06, .2, .11][p.id]) G.ally = -1, G.betray = p.id;
+  if (!G.players[0].alive) return true;
+  const a = L.think(G, p), before = seen(p);
+  if (a.type === 'move') {
+    const b = bearing(p.c + .5 + L.DC[a.dir], p.r + .5 + L.DR[a.dir]); stepSound(b); await moveTo(p, a.dir);
+    say(before || seen(p) ? `${P[p.id].n}が${seen(p) ? L.cellName(p.c, p.r) + 'へ' : '見えない所へ'}動いた` : `${P[p.id].n}が動いた。足音は${b.word}から`);
+  } else {
+    const b = bearing(...mid(a.e)), me = G.players[0], mine = [0, 1, 2, 3].findIndex(d => L.edgeOf(me.c, me.r, d) === a.e);
+    say(`${P[p.id].n}が壁を立てた。${mine >= 0 ? `あなたの${['前', '右', 'うしろ', '左'][(mine - dir + 4) % 4]}！` : '音は' + b.word + (b.dist > 2.5 ? 'の遠く' : 'の近く')}`);
+    await build(a.e, p.id);
+    if (G.betray === p.id && mine >= 0) { await wait(500); say(`${P[p.id].n}「ごめんね」 同盟は破られた`); }
+  }
+  chips(p.id); if (run !== id || await check(id)) return true;
+  // 仲間は、見つけた敵の場所を教えてくれる
+  if (G.ally === p.id) {
+    const t = Object.entries(p.seen).find(([k, s]) => +k && G.players[k].alive && s.t === G.turn);
+    if (t) { await wait(700); say(`${P[p.id].n}「${P[t[0]].n}は${L.cellName(t[1].c, t[1].r)}にいるよ」`); await wait(500); }
+  }
+  await wait(750); return run !== id;
+}
+async function game() {
+  const id = ++run; anims.clear(); callId++; answer = null; full = false; paused = false;
+  const lv = +document.querySelector('[name=lv]:checked').value; memo = document.querySelector('[name=memo]:checked').value === '1';
+  store.set('shimen-lv', lv); store.set('shimen-memo', memo ? 1 : 0);
+  wallMesh.forEach(m => scene.remove(m)); wallMesh = new Map(); G = L.create(lv); known = new Set(); view = new Set(); ghosts = {}; used = {}; G.betray = -1;
+  dir = 0; yaw = yawTo = 0; drop = 0; camC = [.5, 4.5]; $('flash').style.opacity = 0; $('big').style.opacity = 0;
+  body.forEach((b, i) => { const p = G.players[i]; b.visible = i > 0; b.position.set(W(p.c + .5), 0, W(p.r + .5)); b.rotation.y = Math.atan2(-b.position.x, -b.position.z); });
+  tiles.forEach(t => { t.position.y = -.06; });
+  $('title').hidden = $('end').hidden = true; $('hud').hidden = false; mode = 'busy'; ring.visible = true; closeTab(); L.lookAll(G); chips(-1); hud();
+  say('角からスタート。相手は残りの3つの角にいる'); await big('壁0枚', 1300); if (run !== id) return;
+  const s = Math.floor(Math.random() * 4);
+  for (; ; G.turn++) {
+    for (let i = 0; i < 4; i++) {
+      const p = G.players[(i + s) % 4]; if (!p.alive) continue;
+      chips(p.id); if (p.id === 0) { say('あなたの番'); tone(620, .1, .12); }
+      if (await (p.id ? rival(p, id) : human(id))) return;
+    }
+    const e = L.lateWall(G);
+    if (e >= 0) {
+      mode = 'wait'; hud(); chips(-1); say(G.turn + 1 === L.LATE ? '終盤！ ここから毎巡、どこかで壁がせり上がる' : '終盤の壁がせり上がる…'); await wait(900); if (run !== id) return;
+      await build(e, -1); if (await check(id)) return; await wait(400); if (run !== id) return;
+    }
+  }
+}
+$('start').onclick = $('again').onclick = () => { audioOn(); game(); };
+
+// ---------------------------------------------------------------- タイトル画面
+{
+  const lv = store.get('shimen-lv'), m = store.get('shimen-memo'), n = store.get('shimen-games');
+  if ($('lv' + lv)) $('lv' + lv).checked = true; if ($('memo' + m)) $('memo' + m).checked = true;
+  $('best').textContent = n ? `これまで${n}戦${store.get('shimen-wins') || 0}勝` : '画面をなぞると見回せる';
+  [[6, 1], [36, 2], [17, 3], [44, 0], [26, 1], [52, 3]].forEach(([e, b]) => addWallMesh(e, b));
+  [[2, 2], [1, 1], [3, 1], [2, 4]].forEach(([c, r], i) => { body[i].position.set(W(c + .5), 0, W(r + .5)); body[i].rotation.y = i * 1.3 - 1; });
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

@@ -29,6 +29,7 @@
 - `Icon/` アイコン画像
 
 - `studio/` ゲームとは別の、縦型ショート動画を作る道具。`/short` で動く。使い方は `studio/README.md`、社員（エージェント）は `.claude/agents/`
+- `walls/` 別ゲーム「四面カベ」。主人公目線で、5×5マスの相手を壁で閉じ込める。`index.html` 画面、`logic.js` ルールと相手の考え方（node でも動く）、`three.min.js` は編集しない。文法チェックは `node tools/check-html.mjs walls/index.html`
 
 ## しくみ（Swift と HTML のつなぎ方）
 
