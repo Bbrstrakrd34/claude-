@@ -117,7 +117,8 @@ h1,h2{font-family:"Dela Gothic One",-apple-system,"Hiragino Sans",sans-serif;fon
       <label><input type="radio" name="lv" id="lv2" value="2">つよい</label>
     </fieldset>
     <p class="fine" id="lvNote"></p>
-    <fieldset class="seg two" aria-label="相手の人数">
+    <fieldset class="seg" aria-label="相手の人数">
+      <label><input type="radio" name="foes" id="foes1" value="1">1対1</label>
       <label><input type="radio" name="foes" id="foes2" value="2">相手2人</label>
       <label><input type="radio" name="foes" id="foes3" value="3" checked>相手3人</label>
     </fieldset>
@@ -417,7 +418,7 @@ function standAt(c, r) {
 }
 async function pickStart(foes) {
   mode = 'pick'; openTab(); $('bClose').hidden = true; $('bOk').hidden = $('bOk').disabled = false;
-  $('tabMsg').textContent = 'スタートするマスをタップ'; $('note').textContent = `相手の${foes}人は、毎回ちがう場所から始まる`; say('どこから始める？');
+  $('tabMsg').textContent = 'スタートするマスをタップ'; $('note').textContent = foes === 1 ? '相手は、毎回ちがう場所から始まる' : `相手の${foes}人は、毎回ちがう場所から始まる`; say('どこから始める？');
   const old = +(store.get('shimen-start') || 20); standAt(old % 5, Math.floor(old / 5));
   await new Promise(f => { picked = f; }); picked = null;
   const me = G.players[0]; store.set('shimen-start', me.r * 5 + me.c); L.place(G, me.c, me.r, foes);

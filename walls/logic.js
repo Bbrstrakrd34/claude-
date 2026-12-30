@@ -51,7 +51,7 @@ const Logic = (() => {
       players: at.map(([c, r], id) => ({ id, c, r, alive: true, mem: new Set(), seen: {}, back: -1 })),
     };
   }
-  // スタート位置を決める。相手の人数は foes（2か3）で、2人のときは誰が休むかもランダム。
+  // スタート位置を決める。相手の人数は foes（1〜3）で、誰が出るかもランダム。
   // 相手の位置は毎回変わる。やさしいは完全にランダム、強いほど逃げ道の多いマスを選ぶ。
   // 誰とも2マス以上はなれる
   function place(G, c, r, foes = 3, rnd = Math.random) {
