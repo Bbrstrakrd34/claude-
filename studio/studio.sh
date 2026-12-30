@@ -2,7 +2,7 @@
 # 使い方: studio/studio.sh <命令> <話フォルダ名>   命令: new voice sound stills [秒,秒] video all check
 set -euo pipefail
 S=$(cd "$(dirname "$0")" && pwd); cmd=${1:?}; ep=${2:?話の名前}; D="$S/episodes/$ep"; O="$S/out/$ep"; mkdir -p "$O/still"
-A="alimiter=limit=0.80:attack=4:release=90:level=false,aresample=48000"
+A="alimiter=limit=0.80:attack=4:release=90:level=false,afade=t=in:d=0.03,aresample=48000"
 voice(){ python3 "$S/engine/voice.py" "$D" "$O" "$@"; }
 sound(){ python3 "$S/engine/sound.py" "$D" "$O"; }
 dur(){ python3 -c "import json;print(json.load(open('$D/timeline.json'))[-1]['total'])"; }
