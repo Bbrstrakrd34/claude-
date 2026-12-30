@@ -24,12 +24,13 @@
   - `RhythmGameView.swift` + `rhythm.html` リズム練習（音に合わせてジャンプするランゲーム）
   - `CityView.swift` + `city.html` 街（会話・昼夕夜・ステージ地区）
   - `TalkLines.swift` 街の人のセリフ
+  - `WallsView.swift` + `walls.html` 四面カベ。`walls.html` は自動で作るファイルなので直接直さない（元は `walls/`）
 - `RapperWidget/` ホーム画面ウィジェット
 - `Shared/WidgetSnapshot.swift` アプリとウィジェットの両方に入れるファイル（App Group で共有）
 - `Icon/` アイコン画像
 
 - `studio/` ゲームとは別の、縦型ショート動画を作る道具。`/short` で動く。使い方は `studio/README.md`、社員（エージェント）は `.claude/agents/`
-- `walls/` 別ゲーム「四面カベ」。主人公目線で、5×5マスの相手を壁で閉じ込める。`index.html` 画面、`logic.js` ルールと相手の考え方（node でも動く）、`three.min.js` は編集しない。文法チェックは `node tools/check-html.mjs walls/index.html`
+- `walls/` 別ゲーム「四面カベ」。主人公目線で、5×5マスの相手を壁で閉じ込める。`index.html` 画面、`logic.js` ルールと相手の考え方（node でも動く）、`three.min.js` は編集しない。直したら `node tools/build-walls.mjs` でアプリ用の `RapperRaise/walls.html` を作り直し、`node tools/check-html.mjs` で確認
 
 ## しくみ（Swift と HTML のつなぎ方）
 
@@ -37,14 +38,14 @@
 
 - Swift → JS: コントローラの `run(js)` で `evaluateJavaScript`。読み込み前の命令はキューにためて `didFinish` で流す
 - JS → Swift: `window.webkit.messageHandlers.<名前>.postMessage(...)`
-  - 名前は `city` `battle` `rhythm` `layout` など。Swift 側の `userContentController.add(controller, name:)` と必ずそろえる
+  - 名前は `city` `battle` `rhythm` `layout` `walls` など。Swift 側の `userContentController.add(controller, name:)` と必ずそろえる
   - JS 側は `try { ... } catch (e) {}` で囲み、ブラウザ単体でも動くようにしておく
 - HTML は `Bundle.main` から読むので、新しい HTML や素材を足したら Xcode のターゲットにも追加が必要（持ち主に伝える）
 
 ## 重要な注意
 
 ### 巨大な1行に気をつける
-`city.html` の55行目と `room3d.html` の14行目は、three.js を埋め込んだ約60万文字の1行。
+`city.html` の55行目と `room3d.html` の14行目は、three.js を埋め込んだ約60万文字の1行。`walls.html` と `walls/three.min.js` にも同じ行がある。
 - `grep` や `cat` をそのまま HTML にかけない。出力が1MB を超えて作業が重くなる
 - 検索するときは `grep -n ... | cut -c1-200` のように長さを切る
 - HTML を読むときは Read で行範囲を指定し、その行を避ける

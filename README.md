@@ -23,6 +23,8 @@
 3. 最初からある `ContentView.swift` と `RapperRaiseApp.swift` の中身を、`RapperRaise/` の同名ファイルの中身で置き換える
 4. `GameState.swift` `Rhyme.swift` `RhymeGameView.swift` `WordValidator.swift` を追加する
    （File → New → File… → Swift File で作って中身を貼る）
+5. 四面カベを遊ぶには `WallsView.swift` と `walls.html` も Xcode にドラッグして追加する
+   （`RapperRaise` のターゲットにチェックを入れる）
 
 ### 2. ウィジェットを追加する
 1. **File → New → Target… → Widget Extension**

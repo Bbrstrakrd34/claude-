@@ -58,6 +58,7 @@ h1,h2{font-family:"Dela Gothic One",-apple-system,"Hiragino Sans",sans-serif;fon
 .seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
 .seg label:has(:checked){background:#fff;color:var(--ink)}.seg label:has(:focus-visible){outline:3px solid #ffd21f}
 .two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#title .exit{width:100%;margin-top:8px;background:#463d50;color:#fff}
 #start,#again{width:100%;min-height:60px;font-size:20px}
 #lvNote{margin:0 0 10px}
 .fine{font-size:13px;color:#cfc7d6;margin:10px 0 0;text-align:center}
@@ -99,7 +100,7 @@ h1,h2{font-family:"Dela Gothic One",-apple-system,"Hiragino Sans",sans-serif;fon
 <div id="quiz" class="full" hidden><div><div id="qTime"></div><h2 id="qText"></h2><div id="qBtns"></div></div></div>
 <div id="menu" class="full" role="dialog" aria-label="メニュー" hidden><div>
   <h2>一時停止中</h2>
-  <button id="mGo" class="go">つづける</button><button id="mRe">最初からやり直す</button><button id="mHome">タイトルにもどる</button><button id="mute">音：あり</button>
+  <button id="mGo" class="go">つづける</button><button id="mRe">最初からやり直す</button><button id="mHome">タイトルにもどる</button><button class="exit" hidden>部屋にもどる</button><button id="mute">音：あり</button>
 </div></div>
 <div id="title" class="full">
   <h1>四面カベ</h1>
@@ -125,6 +126,7 @@ h1,h2{font-family:"Dela Gothic One",-apple-system,"Hiragino Sans",sans-serif;fon
       <label><input type="radio" name="memo" id="memo0" value="0">記憶だけで勝負</label>
     </fieldset>
     <button id="start" class="go">フィールドに入る</button>
+    <button class="exit" hidden>部屋にもどる</button>
     <p class="fine" id="best"></p>
   </div>
 </div>
@@ -638,6 +640,12 @@ async function game() {
   }
 }
 $('start').onclick = $('again').onclick = () => { audioOn(); game(); };
+
+// アプリの中（WKWebView）で開いたときだけ「部屋にもどる」を出す。Swift 側は WallsView.swift
+try {
+  const app = window.webkit.messageHandlers.walls;
+  if (app) document.querySelectorAll('.exit').forEach(b => { b.hidden = false; b.onclick = () => app.postMessage('close'); });
+} catch (e) {}
 
 // ---------------------------------------------------------------- タイトル画面
 {

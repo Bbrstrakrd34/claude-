@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - メニューの項目
 
 enum MenuAction: Identifiable {
-    case city, food, workout, dance, rhythm, cypher, rhyme, closet, room, status, steps, voice, reset
+    case city, food, workout, dance, rhythm, cypher, rhyme, walls, closet, room, status, steps, voice, reset
     var id: Self { self }
 }
 
@@ -20,6 +20,7 @@ struct ContentView: View {
     @State private var showCloset = false
     @State private var showStatus = false
     @State private var showCity = false
+    @State private var showWalls = false
     @State private var editing = false
     @State private var selectedFurniture: String? = "sofa_ivory"
     @State private var deleteMode = false
@@ -96,7 +97,7 @@ struct ContentView: View {
                 try? await Task.sleep(for: .seconds(Double.random(in: 10...18)))
                 if Task.isCancelled { break }
                 game.refreshIdle()
-                if !editing && !showCity { game.talk() }
+                if !editing && !showCity && !showWalls { game.talk() }
             }
         }
         .sheet(isPresented: $showMenu, onDismiss: runPending) {
@@ -109,6 +110,7 @@ struct ContentView: View {
         .fullScreenCover(isPresented: $showRhythm) { RhythmGameView().environmentObject(game) }
         .fullScreenCover(isPresented: $showCypher) { CypherView().environmentObject(game) }
         .fullScreenCover(isPresented: $showCity) { CityView().environmentObject(game) }
+        .fullScreenCover(isPresented: $showWalls) { WallsView() }
         .alert("最初からやり直す？", isPresented: $confirmReset) {
             Button("やり直す", role: .destructive) { game.resetAll() }
             Button("キャンセル", role: .cancel) {}
@@ -192,6 +194,7 @@ struct ContentView: View {
         case .rhythm: showRhythm = true
         case .cypher: showCypher = true
         case .rhyme: showRhyme = true
+        case .walls: showWalls = true
         case .closet: showCloset = true
         case .room: editing = true
         case .status: showStatus = true
@@ -225,6 +228,9 @@ struct MenuView: View {
                     row(.cypher, "🔥", "サイファー", game.stage < .kid ? "3歳から" : "2pt")
                         .disabled(game.stage < .kid)
                     row(.rhyme, "🎤", "韻踏練習", "無料")
+                }
+                Section("あそぶ") {
+                    row(.walls, "🧱", "四面カベ", "無料・壁で閉じ込める頭脳戦")
                 }
                 Section("見た目") {
                     row(.closet, "👕", "着せ替え", nil)
