@@ -20,7 +20,7 @@ h1,h2{font-family:"Dela Gothic One",-apple-system,"Hiragino Sans",sans-serif;fon
 
 /* 上の表示 */
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(10px + var(--top)) 12px 0;pointer-events:none;max-width:620px;margin:auto}
-#chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#chips{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
 #chips div{background:var(--p);color:#fff;border-radius:10px;padding:4px 2px;text-align:center;font-weight:800;font-size:14px;border:3px solid transparent}
 #chips .now{border-color:#fff}#chips .dead{background:#4a434f;color:#b9b1bf;text-decoration:line-through}
 #info{display:flex;gap:10px;align-items:flex-start;margin-top:8px}
@@ -58,6 +58,7 @@ h1,h2{font-family:"Dela Gothic One",-apple-system,"Hiragino Sans",sans-serif;fon
 .seg label:has(:checked){background:#fff;color:var(--ink)}.seg label:has(:focus-visible){outline:3px solid #ffd21f}
 .two{grid-template-columns:repeat(2,minmax(0,1fr))}
 #start,#again{width:100%;min-height:60px;font-size:20px}
+#lvNote{margin:0 0 10px}
 .fine{font-size:13px;color:#cfc7d6;margin:10px 0 0;text-align:center}
 #end{background:rgba(29,21,36,.9);justify-content:center;text-align:center}
 #end h2{font-size:54px}#end svg{width:100%;max-width:min(320px,42vh);margin:10px auto;display:block}
@@ -108,6 +109,11 @@ h1,h2{font-family:"Dela Gothic One",-apple-system,"Hiragino Sans",sans-serif;fon
       <label><input type="radio" name="lv" id="lv0" value="0">やさしい</label>
       <label><input type="radio" name="lv" id="lv1" value="1" checked>ふつう</label>
       <label><input type="radio" name="lv" id="lv2" value="2">つよい</label>
+    </fieldset>
+    <p class="fine" id="lvNote"></p>
+    <fieldset class="seg two" aria-label="相手の人数">
+      <label><input type="radio" name="foes" id="foes2" value="2">相手2人</label>
+      <label><input type="radio" name="foes" id="foes3" value="3" checked>相手3人</label>
     </fieldset>
     <fieldset class="seg two" aria-label="見た壁のメモ">
       <label><input type="radio" name="memo" id="memo1" value="1" checked>見た壁をメモ</label>
@@ -355,7 +361,7 @@ let camTilt = -.13, bob = 0, beep = 0;
 const say = t => { $('log').textContent = t; };
 async function big(t, ms = 900) { $('big').textContent = t; $('big').style.opacity = 1; await wait(ms); $('big').style.opacity = 0; }
 function chips(now) {
-  $('chips').innerHTML = P.map((p, i) => `<div style="--p:${p.col}" class="${G.players[i].alive ? '' : 'dead'} ${i === now ? 'now' : ''}">${p.n}${G.ally === i ? '★' : ''}</div>`).join('');
+  $('chips').innerHTML = P.map((p, i) => G.players[i].absent ? '' : `<div style="--p:${p.col}" class="${G.players[i].alive ? '' : 'dead'} ${i === now ? 'now' : ''}">${p.n}${G.ally === i ? '★' : ''}</div>`).join('');
   lineMat.color.set(now >= 0 ? P[now].col : '#ffffff');
 }
 function hud() {
@@ -402,12 +408,12 @@ function standAt(c, r) {
   yaw = c === 2 && r === 2 ? 0 : Math.atan2(c - 2, r - 2); yawTo = null; face(); hud(); // 真ん中の方を向く
   $('bOk').textContent = L.cellName(c, r) + 'から始める'; drawTab();
 }
-async function pickStart() {
+async function pickStart(foes) {
   mode = 'pick'; openTab(); $('bClose').hidden = true; $('bOk').hidden = $('bOk').disabled = false;
-  $('tabMsg').textContent = 'スタートするマスをタップ'; $('note').textContent = '相手の3人は、離れた角から始まる'; say('どこから始める？');
+  $('tabMsg').textContent = 'スタートするマスをタップ'; $('note').textContent = `相手の${foes}人は、毎回ちがう場所から始まる`; say('どこから始める？');
   const old = +(store.get('shimen-start') || 20); standAt(old % 5, Math.floor(old / 5));
   await new Promise(f => { picked = f; }); picked = null;
-  const me = G.players[0]; store.set('shimen-start', me.r * 5 + me.c); L.place(G, me.c, me.r);
+  const me = G.players[0]; store.set('shimen-start', me.r * 5 + me.c); L.place(G, me.c, me.r, foes);
 }
 $('map').addEventListener('pointerdown', ev => {
   if ((mode !== 'human' && mode !== 'pick') || full) return;
@@ -585,15 +591,15 @@ async function rival(p, id) {
 async function game() {
   const id = ++run; anims.clear(); callId++; answer = null; full = false; paused = false;
   const lv = +document.querySelector('[name=lv]:checked').value; memo = document.querySelector('[name=memo]:checked').value === '1';
-  store.set('shimen-lv', lv); store.set('shimen-memo', memo ? 1 : 0);
+  const foes = +document.querySelector('[name=foes]:checked').value; store.set('shimen-foes', foes); store.set('shimen-lv', lv); store.set('shimen-memo', memo ? 1 : 0);
   wallMesh.forEach(m => scene.remove(m)); wallMesh = new Map(); G = L.create(lv); known = new Set(); view = new Set(); ghosts = {}; used = {}; G.betray = -1;
   spin = 0; rising = -1; drop = 0; drag = null; $('flash').style.opacity = 0; $('big').style.opacity = 0;
   tiles.forEach(t => { t.position.y = -.06; }); body.forEach(b => { b.visible = false; });
   $('title').hidden = $('end').hidden = true; $('hud').hidden = false; ring.visible = true; mode = 'busy'; resize(); chips(-1);
-  await pickStart(); if (run !== id) return;
-  body.forEach((b, i) => { const p = G.players[i]; b.visible = i > 0; b.position.set(W(p.c + .5), 0, W(p.r + .5)); b.rotation.y = Math.atan2(-b.position.x, -b.position.z); });
+  await pickStart(foes); if (run !== id) return;
+  body.forEach((b, i) => { const p = G.players[i]; b.visible = i > 0 && !p.absent; b.position.set(W(p.c + .5), 0, W(p.r + .5)); b.rotation.y = Math.atan2(-b.position.x, -b.position.z); });
   mode = 'busy'; closeTab(); L.lookAll(G); chips(-1); hud();
-  say(`${L.cellName(G.players[0].c, G.players[0].r)}からスタート。相手は離れた3つの角にいる`); await big('壁0枚', 1300); if (run !== id) return;
+  say(`${L.cellName(G.players[0].c, G.players[0].r)}からスタート。相手は${foes}人、どこかにいる`); await big('壁0枚', 1300); if (run !== id) return;
   const s = Math.floor(Math.random() * 4);
   for (; ; G.turn++) {
     for (let i = 0; i < 4; i++) {
@@ -613,7 +619,10 @@ $('start').onclick = $('again').onclick = () => { audioOn(); game(); };
 // ---------------------------------------------------------------- タイトル画面
 {
   const lv = store.get('shimen-lv'), m = store.get('shimen-memo'), n = store.get('shimen-games');
-  if ($('lv' + lv)) $('lv' + lv).checked = true; if ($('memo' + m)) $('memo' + m).checked = true;
+  const f = store.get('shimen-foes'); if ($('foes' + f)) $('foes' + f).checked = true;
+  const note = () => { $('lvNote').textContent = ['気まぐれに動く。すきが多い', '見つけた相手に壁を立て、危なくなると逃げる', '全部の手をくらべて最善を選び、見失っても追ってくる'][document.querySelector('[name=lv]:checked').value]; };
+  document.querySelectorAll('[name=lv]').forEach(e => { e.onchange = note; });
+  if ($('lv' + lv)) $('lv' + lv).checked = true; if ($('memo' + m)) $('memo' + m).checked = true; note();
   $('best').textContent = n ? `これまで${n}戦${store.get('shimen-wins') || 0}勝` : '画面をなぞると見回せる';
   [[6, 1], [36, 2], [17, 3], [44, 0], [26, 1], [52, 3]].forEach(([e, b]) => addWallMesh(e, b));
   [[2, 2], [1, 1], [3, 1], [2, 4]].forEach(([c, r], i) => { body[i].position.set(W(c + .5), 0, W(r + .5)); body[i].rotation.y = i * 1.3 - 1; });

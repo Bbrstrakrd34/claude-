@@ -51,11 +51,24 @@ const Logic = (() => {
       players: at.map(([c, r], id) => ({ id, c, r, alive: true, mem: new Set(), seen: {}, back: -1 })),
     };
   }
-  // 自分のスタート位置を決める。相手3人は、自分にいちばん近い角をのぞいた3つの角に入る
-  function place(G, c, r, rnd = Math.random) {
-    const far = ([x, y]) => Math.abs(x - c) + Math.abs(y - r);
-    const corners = [[0, 0], [4, 0], [4, 4], [0, 4]].map(a => [a, far(a) + rnd() * .5]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(a => a[0]).sort(() => rnd() - .5);
-    [[c, r], ...corners].forEach(([x, y], i) => { G.players[i].c = x; G.players[i].r = y; });
+  // スタート位置を決める。相手の人数は foes（2か3）で、2人のときは誰が休むかもランダム。
+  // 相手の位置は毎回変わる。やさしいは完全にランダム、強いほど逃げ道の多いマスを選ぶ。
+  // 誰とも2マス以上はなれる
+  function place(G, c, r, foes = 3, rnd = Math.random) {
+    const me = G.players[0]; me.c = c; me.r = r;
+    const order = [1, 2, 3].sort(() => rnd() - .5), used = [me];
+    order.forEach((id, i) => {
+      const p = G.players[id];
+      if (i >= foes) { p.alive = false; p.absent = true; return; }
+      let best = null;
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const near = Math.min(...used.map(q => Math.abs(q.c - x) + Math.abs(q.r - y)));
+        const ways = [0, 1, 2, 3].filter(d => inside(x + DC[d], y + DR[d])).length;
+        const s = (near === 0 ? -1000 : near === 1 ? -100 : 0) + rnd() * 3 + ways * [0, .6, 1.6][G.level];
+        if (!best || s > best.s) best = { s, x, y };
+      }
+      p.c = best.x; p.r = best.y; used.push(p);
+    });
   }
   // 相手が、自分のマスから見えるものを覚える
   function look(G, p) {
@@ -84,9 +97,35 @@ const Logic = (() => {
   }
   const exits = (has, c, r) => [0, 1, 2, 3].filter(d => inside(c + DC[d], r + DR[d]) && !has(edgeOf(c, r, d)));
 
-  // 次の一手を決める。all=true なら盤面を全部知っている前提（電話の助言用）
+  // そのマスの安全さ。まわりの壁が少なく、3歩以内に行けるマスが多いほど高い
+  function safety(has, c, r) {
+    const seen = new Set([r * 5 + c]); let edge = [[c, r]];
+    for (let k = 0; k < 3; k++) {
+      const next = [];
+      for (const [x, y] of edge) for (const d of exits(has, x, y)) {
+        const nx = x + DC[d], ny = y + DR[d], id = ny * 5 + nx;
+        if (!seen.has(id)) { seen.add(id); next.push([nx, ny]); }
+      }
+      edge = next;
+    }
+    return Math.min(seen.size, 9) * .35 - [0, .4, 1.6, 5, 60][around(has, c, r)];
+  }
+  function plan(G, p, has, moves, free, targets, rnd) {
+    const score = (h, c, r) => safety(h, c, r) * (around(h, c, r) === 4 ? 9 : 1) - targets.reduce((a, t) => a + safety(h, t.c, t.r), 0) * .8 + rnd() * .3;
+    let best = null;
+    const add = (a, s) => { if (!best || s > best.s) best = { a, s }; };
+    for (const d of moves) add({ type: 'move', dir: d }, score(has, p.c + DC[d], p.r + DR[d]) + (targets.length ? 0 : .8) - (p.back === d ? .5 : 0));
+    for (const e of free) add({ type: 'wall', e }, score(x => x === e || has(x), p.c, p.r));
+    return best.a;
+  }
+
+  // 次の一手を決める。強さで戦術が変わる
+  //   0 やさしい：気まぐれ。目の前しか考えず、危なくても気づかないことがある
+  //   1 ふつう　：見つけた相手に壁を立て、囲まれそうになったら逃げる
+  //   2 つよい　：打てる手を全部くらべ、「自分の安全 − 相手の安全」がいちばん良くなる手を選ぶ（plan）。見失っても少し追う
+  // all=true なら盤面を全部知っている前提（電話の助言用）
   function think(G, p, all = false, rnd = Math.random) {
-    const lv = all ? 2 : G.level, sharp = [.45, .75, .95][lv], late = Math.min(.35, G.turn * .02), attack = [.4, .62, .85][lv] + late;
+    const lv = all ? 2 : p.level ?? G.level, sharp = [.3, .75, .95][lv], late = Math.min(.35, G.turn * .02), attack = [.25, .62, .85][lv] + late;
     const has = all ? e => G.walls.has(e) : e => p.mem.has(e);
     const mine = around(has, p.c, p.r), pal = q => G.ally > 0 && (p.id === 0 ? q.id === G.ally : p.id === G.ally && q.id === 0);
     const moves = [0, 1, 2, 3].filter(d => canMove(G, p, d));
@@ -94,9 +133,11 @@ const Logic = (() => {
     const free = [...Array(60).keys()].filter(e => !G.walls.has(e));
     const targets = G.players.filter(q => q !== p && q.alive && !pal(q)).map(q => {
       const s = all ? { c: q.c, r: q.r, t: G.turn } : p.seen[q.id];
-      return s && G.turn - s.t <= 1 ? { ...s, w: around(has, s.c, s.r) } : null;
+      return s && G.turn - s.t <= (lv === 2 ? 2 : 1) ? { ...s, w: around(has, s.c, s.r) } : null;
     }).filter(Boolean);
     const edges = t => [0, 1, 2, 3].map(d => ({ d, e: edgeOf(t.c, t.r, d) })).filter(o => free.includes(o.e));
+
+    if (lv === 2) return plan(G, p, has, moves, free, targets, rnd);
 
     // とどめ
     if (rnd() < sharp) for (const t of targets) if (t.w === 3) {
@@ -118,7 +159,7 @@ const Logic = (() => {
       let best = null;
       for (const t of targets) for (const k of edges(t)) {
         const inner = inside(t.c + DC[k.d], t.r + DR[k.d]);
-        const s = t.w * 1.2 + (inner ? 1.5 : 0) - (own.has(k.e) ? 3 : 0) + rnd() * 2;
+        const s = t.w * 1.2 + (inner ? 1.5 : 0) - (own.has(k.e) ? 3 : 0) + rnd() * [4, 2, .8][lv];
         if (!best || s > best.s) best = { s, e: k.e };
       }
       if (best) return { type: 'wall', e: best.e };
