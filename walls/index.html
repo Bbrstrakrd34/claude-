@@ -174,9 +174,15 @@ function bearing(x, y) {
 // 相手が歩いても壁を立てても、同じ音・同じ長さ・同じゆれ。何をしたかは目で見るしかない
 const ACT_MS = 2800;
 function rumble(b, ms = ACT_MS) {
-  const t = ms / 1000; tone(62, t, b.vol * .5, b.pan, 'sawtooth', 48);
-  for (let k = 0; k < t - .1; k += .35) noise(.4, b.vol * .75, b.pan, 300, k);
-  noise(.14, b.vol, b.pan, 900, t - .12);
+  // 木琴のような音が「ポコポコ」と上がっていき、最後に「ポポンッ」
+  const t = ms / 1000, end = t - .3, n = Math.round(end / .17), scale = [0, 2, 4, 7, 9];
+  const hz = k => 262 * 2 ** ((scale[k % 5] + 12 * Math.floor(k / 5)) / 12);
+  for (let k = 0; k < n; k++) {
+    const at = k * end / n, f = hz(Math.floor(k * 11 / n)), v = b.vol * (k % 2 ? .28 : .4);
+    tone(f, .2, v, b.pan, 'sine', f, at); tone(f * 4, .05, v * .3, b.pan, 'sine', f * 4, at);
+  }
+  tone(hz(10), .14, b.vol * .5, b.pan, 'triangle', hz(10), end);
+  tone(hz(12) * .7, .3, b.vol * .6, b.pan, 'triangle', hz(12), end + .12); noise(.06, b.vol * .4, b.pan, 3000, end + .12);
   if (b.dist < 1.2) shake = calm ? 0 : 1;
 }
 
