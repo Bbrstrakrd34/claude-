@@ -44,7 +44,7 @@ h1,h2{font-family:"Dela Gothic One",-apple-system,"Hiragino Sans",sans-serif;fon
 #map{display:block;width:100%;max-width:min(330px,43vh);margin:auto;touch-action:none}
 #note{font-size:13px!important;font-weight:600!important;color:#cfc7d6}
 
-.r2:has(#bOk[hidden]){grid-template-columns:minmax(0,1fr)}
+.r2:has(>[hidden]){grid-template-columns:minmax(0,1fr)}
 
 /* 全画面のカード */
 .full{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:calc(20px + var(--top)) 18px calc(18px + var(--bot))}
@@ -341,7 +341,7 @@ function frame(now) {
   }
   body.forEach((b, i) => { const u = b.userData, k = u.walk ? Math.sin(now / 70) * .6 : 0; u.legs[0].rotation.x = k; u.legs[1].rotation.x = -k; b.children[2].scale.y = 1 + Math.sin(now / 500 + i * 2) * .012; });
   cam.updateMatrixWorld();
-  if (mode !== 'title' && (pTick += dt) > 90) { pTick = 0; perceive(); }
+  if (mode !== 'title' && mode !== 'pick' && (pTick += dt) > 90) { pTick = 0; perceive(); }
   if (mode === 'human' && !paused) {
     left -= dt; $('time').firstElementChild.style.width = Math.max(0, left / 300) + '%';
     if (left < 5000 && Math.ceil(left / 1000) !== beep) { beep = Math.ceil(left / 1000); tone(880, .07, .1); }
@@ -389,15 +389,30 @@ function drawTab() {
   $('map').innerHTML = board(full ? [...G.walls.keys()] : [...(memo ? known : view)], ppl, pick);
 }
 function openTab() {
-  $('tab').hidden = false; $('pad').hidden = true; pick = -1; $('bOk').hidden = mode !== 'human'; $('bOk').disabled = true;
+  $('tab').hidden = false; $('pad').hidden = true; pick = -1; $('bClose').hidden = false; $('bOk').textContent = 'ここに立てる'; $('bOk').hidden = mode !== 'human'; $('bOk').disabled = true;
   $('tabMsg').textContent = mode === 'human' ? 'マスの境目をタップ' : 'いまは見るだけ';
   $('note').textContent = memo ? 'うすい丸は最後に見た場所（何巡前か）' : '見えているものだけ映る';
   drawTab();
 }
 function closeTab() { $('tab').hidden = true; $('pad').hidden = mode === 'title'; pick = -1; }
+// スタート位置を選ぶ。選んだマスからの眺めがその場で見られる
+let picked = null;
+function standAt(c, r) {
+  const me = G.players[0]; me.c = c; me.r = r; camC = [c + .5, r + .5];
+  yaw = c === 2 && r === 2 ? 0 : Math.atan2(c - 2, r - 2); yawTo = null; face(); hud(); // 真ん中の方を向く
+  $('bOk').textContent = L.cellName(c, r) + 'から始める'; drawTab();
+}
+async function pickStart() {
+  mode = 'pick'; openTab(); $('bClose').hidden = true; $('bOk').hidden = $('bOk').disabled = false;
+  $('tabMsg').textContent = 'スタートするマスをタップ'; $('note').textContent = '相手の3人は、離れた角から始まる'; say('どこから始める？');
+  const old = +(store.get('shimen-start') || 20); standAt(old % 5, Math.floor(old / 5));
+  await new Promise(f => { picked = f; }); picked = null;
+  const me = G.players[0]; store.set('shimen-start', me.r * 5 + me.c); L.place(G, me.c, me.r);
+}
 $('map').addEventListener('pointerdown', ev => {
-  if (mode !== 'human' || full) return;
+  if ((mode !== 'human' && mode !== 'pick') || full) return;
   const b = $('map').getBoundingClientRect(), x = (ev.clientX - b.left) / b.width * 5.62 - .42, y = (ev.clientY - b.top) / b.height * 5.62 - .42;
+  if (mode === 'pick') { const k = v => Math.max(0, Math.min(4, Math.floor(v))); tone(520, .05, .07); standAt(k(x), k(y)); return; }
   let best = 9; for (let e = 0; e < 60; e++) { const [ax, ay, bx, by] = L.ends(e), d = Math.hypot(x - (ax + bx) / 2, y - (ay + by) / 2); if (d < best) { best = d; pick = e; } }
   const shown = (memo ? known : view).has(pick), me = G.players[0], mine = [0, 1, 2, 3].some(d => L.edgeOf(me.c, me.r, d) === pick), n = L.around(e => (memo ? known : view).has(e), me.c, me.r);
   $('bOk').disabled = shown; $('tabMsg').textContent = shown ? 'そこには壁がある' : mine ? (n === 3 ? '注意：立てると自分が脱落する' : '注意：自分のマスの壁になる') : 'ここでよければ下のボタン';
@@ -419,6 +434,7 @@ $('bGo').onclick = () => { if (L.canMove(G, G.players[0], dir)) act({ type: 'mov
 $('bWall').onclick = openTab;
 $('bClose').onclick = () => { if (full) endCall(); else closeTab(); };
 $('bOk').onclick = () => {
+  if (mode === 'pick') { if (picked) picked(); return; }
   if (pick < 0 || mode !== 'human') return;
   if (has(pick)) { known.add(pick); $('tabMsg').textContent = 'もう壁があった！ 別の場所を選んで'; $('bOk').disabled = true; tone(160, .25, .15, 0, 'square'); pick = -1; drawTab(); return; }
   act({ type: 'wall', e: pick });
@@ -571,11 +587,13 @@ async function game() {
   const lv = +document.querySelector('[name=lv]:checked').value; memo = document.querySelector('[name=memo]:checked').value === '1';
   store.set('shimen-lv', lv); store.set('shimen-memo', memo ? 1 : 0);
   wallMesh.forEach(m => scene.remove(m)); wallMesh = new Map(); G = L.create(lv); known = new Set(); view = new Set(); ghosts = {}; used = {}; G.betray = -1;
-  dir = dir8 = 0; yaw = 0; yawTo = null; spin = 0; rising = -1; drop = 0; camC = [.5, 4.5]; $('flash').style.opacity = 0; $('big').style.opacity = 0;
+  spin = 0; rising = -1; drop = 0; drag = null; $('flash').style.opacity = 0; $('big').style.opacity = 0;
+  tiles.forEach(t => { t.position.y = -.06; }); body.forEach(b => { b.visible = false; });
+  $('title').hidden = $('end').hidden = true; $('hud').hidden = false; ring.visible = true; mode = 'busy'; resize(); chips(-1);
+  await pickStart(); if (run !== id) return;
   body.forEach((b, i) => { const p = G.players[i]; b.visible = i > 0; b.position.set(W(p.c + .5), 0, W(p.r + .5)); b.rotation.y = Math.atan2(-b.position.x, -b.position.z); });
-  tiles.forEach(t => { t.position.y = -.06; });
-  $('title').hidden = $('end').hidden = true; $('hud').hidden = false; mode = 'busy'; ring.visible = true; resize(); closeTab(); L.lookAll(G); chips(-1); hud();
-  say('角からスタート。相手は残りの3つの角にいる'); await big('壁0枚', 1300); if (run !== id) return;
+  mode = 'busy'; closeTab(); L.lookAll(G); chips(-1); hud();
+  say(`${L.cellName(G.players[0].c, G.players[0].r)}からスタート。相手は離れた3つの角にいる`); await big('壁0枚', 1300); if (run !== id) return;
   const s = Math.floor(Math.random() * 4);
   for (; ; G.turn++) {
     for (let i = 0; i < 4; i++) {

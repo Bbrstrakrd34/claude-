@@ -51,6 +51,12 @@ const Logic = (() => {
       players: at.map(([c, r], id) => ({ id, c, r, alive: true, mem: new Set(), seen: {}, back: -1 })),
     };
   }
+  // 自分のスタート位置を決める。相手3人は、自分にいちばん近い角をのぞいた3つの角に入る
+  function place(G, c, r, rnd = Math.random) {
+    const far = ([x, y]) => Math.abs(x - c) + Math.abs(y - r);
+    const corners = [[0, 0], [4, 0], [4, 4], [0, 4]].map(a => [a, far(a) + rnd() * .5]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(a => a[0]).sort(() => rnd() - .5);
+    [[c, r], ...corners].forEach(([x, y], i) => { G.players[i].c = x; G.players[i].r = y; });
+  }
   // 相手が、自分のマスから見えるものを覚える
   function look(G, p) {
     const list = [...G.walls.keys()], x = p.c + .5, y = p.r + .5;
@@ -121,6 +127,6 @@ const Logic = (() => {
     const safe = free.filter(e => !own.has(e)), pool = safe.length ? safe : free;
     return { type: 'wall', e: pool[Math.floor(rnd() * pool.length)] };
   }
-  return { N, DC, DR, edgeOf, ends, inside, cellName, around, clear, seeCell, seeEdge, create, look, lookAll, occupied, canMove, trapped, LATE, lateWall, think };
+  return { N, DC, DR, edgeOf, ends, inside, cellName, around, clear, seeCell, seeEdge, create, place, look, lookAll, occupied, canMove, trapped, LATE, lateWall, think };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;
