@@ -6,3 +6,4 @@
 - 004-france-marriage / フランスでは亡くなった人と結婚できる / 予約 2027-01-06 19:00 (TikTokは自動、YouTubeは通知) / Buffer素材ID 6b348d2987c7f094fe879d6f
 - 005-swiss-guineapig / スイスのモルモット1匹飼い禁止 / 予約 2027-01-05 19:00 (TikTokは自動、YouTubeは通知) / Buffer素材ID 6b348d29c0386f9d132e52ad
 - 006-uk-salmon / イギリスの変な法律クイズ(サケと国会) / 予約 2027-01-04 19:00 (TikTokは自動、YouTubeは通知) / Buffer素材ID 6b348d2a18d990040cb349ad
+- 007-eew-godzilla / 緊急地震速報のNHKの音を作ったのはゴジラの作曲家のおい / 完成・未投稿(持ち主の確認待ち。予定 2027-01-07)
